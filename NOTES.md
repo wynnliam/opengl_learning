@@ -64,3 +64,23 @@ glBindObject(GL_WINDOW_TARGET, 0);
 ### GLFW
 The tutorial teaches us how to build it from source. For
 time's sake, we will just do it the normie method.
+
+### GLAD
+* Problem: OpenGL is a specification, driver implements
+  * Most functions are *not* known at compile time
+  * Must be queried at run-time.
+  * This is generally an OS-specific operation
+* Solution: GLAD
+  * A web service for setting this stuff upa
+
+* APIs
+  * `gl` - for Desktop OpenGL
+  * `gles1` and `gles2` - for Embedded OpenGL, for mobile
+  * `glsc2` - for Safety Critical OpenGL, for avionics and stuff
+  * So choose `gl`
+
+* Profile
+  * See above, `Core` for Core-Profile, `Compatibility` for Immediate mode.
+
+* So I chose `OpenGL`, `API = gl 4.6`, `Profile = Core`
+* I'm not gonna add any extensions for now

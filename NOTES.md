@@ -56,3 +56,6 @@ glBindObject(GL_WINDOW_TARGET, 0);
 ```
 
 * Generate, bind, do work, unbind pattern
+
+## Chapter 2: Creating a Window
+* First things we need: a window and an OpenGL context.

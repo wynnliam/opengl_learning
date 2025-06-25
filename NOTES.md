@@ -59,3 +59,8 @@ glBindObject(GL_WINDOW_TARGET, 0);
 
 ## Chapter 2: Creating a Window
 * First things we need: a window and an OpenGL context.
+* We will use GLFW for the window.
+
+### GLFW
+The tutorial teaches us how to build it from source. For
+time's sake, we will just do it the normie method.

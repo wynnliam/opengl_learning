@@ -84,3 +84,6 @@ time's sake, we will just do it the normie method.
 
 * So I chose `OpenGL`, `API = gl 4.6`, `Profile = Core`
 * I'm not gonna add any extensions for now
+
+## Chapter 3: Hello Window
+* At this point, it's mostly code. I will add notes here as needed

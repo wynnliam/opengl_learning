@@ -12,9 +12,15 @@ using namespace std;
 // in another space to these, but all stages after the vertex
 // stage, I believe expect normalized device coordinates.
 float vertices[] = {
-  -0.5f, -0.5f, 0.0f,
-   0.5f, -0.5f, 0.0f,
-   0.0f,  0.5f, 0.0f
+  // First triangle.
+   0.5f,  0.5f, 0.0f,   // Top right
+   0.5f, -0.5f, 0.0f,   // Bottom right
+  -0.5f,  0.5f, 0.0f,   // Bottom left
+  // Second triangle,
+   0.5f, -0.5f, 0.0f,   // Bottom right
+  -0.5f, -0.5f, 0.0f,   // Bottom left
+  -0.5f,  0.5f, 0.0f,   // Top left
+  
 };
 
 const char* vertex_shader_source =
@@ -227,7 +233,7 @@ int main() {
 
     glUseProgram(shader_program);
     glBindVertexArray(vao);
-    glDrawArrays(GL_TRIANGLES, 0, 3);
+    glDrawArrays(GL_TRIANGLES, 0, 6);
 
     // This swaps the color buffer. Having done Vulkan, it's crazy how much
     // work OpenGL/GLFW do for us here. In our case, we do simple double

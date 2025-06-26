@@ -87,3 +87,42 @@ time's sake, we will just do it the normie method.
 
 ## Chapter 3: Hello Window
 * At this point, it's mostly code. I will add notes here as needed
+
+## Chapter 4: Hello Triangle
+* Vertex Data: Data per 3D-coordinate.
+* Data represented as using vertex attributes
+* Pass in set of 3 to form a triangle
+* Can render as points, triangles, line strips, etc.
+  * Configured with hints
+
+* Fragment: all the data required for OpenGL to render a single pixel
+
+* Once you do all the stages, the final object will pass through
+  one more stage for alpha test and blending. It checks the corresponding
+  depth and stencil value, and decides if the fragment is in front or
+  behind other objects to keep or discard. We're also checking alpha and
+  doing blending
+  * Pixel output for fragment is not neccessarily final color
+
+### Vertex Input
+* Coordinates specified in OpenGL are 3D.
+* It only processes 3D coordinates when they are in the specific range between
+  -1.0 and 1.0 on all 3 axes
+  * This is Normalized Device Coordinates
+  * Anything outside of this range is discarded
+* So to render a 3D scene, we transform it into this space, and then
+  process the result.
+
+* Normalized device coordinates are transformed to screen space coordinates
+  using the data given in the `glViewport` function
+
+* How do we give data to the GPU? We create memory on the GPU where we
+  store vertex data
+  * Then we configure how OpenGL should interpret memory and specify
+    how to send data to the graphics card.
+
+* This memory is managed with vertex buffer objects (VBO).
+* This can store a large number of vertices in the GPU's memory.
+* Sending data to the GPU is slow, so we want to batch it in VBOs
+  whenever possible.
+  

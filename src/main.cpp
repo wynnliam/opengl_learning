@@ -16,6 +16,8 @@ void framebuffer_size_callback(
 void process_input(GLFWwindow* window);
 
 int main() {
+  unsigned int vbo;
+  float vertices[9];
   int result;
   GLFWwindow* window;
 
@@ -73,6 +75,33 @@ int main() {
 
   // On user resizing of window, invoke this function.
   glfwSetFramebufferSizeCallback(window, framebuffer_size_callback);
+
+  //
+  // Define our vertices. Note they are 3 vertices, each with an
+  // x, y, and z coordinate. Furthermore, they are in normalized
+  // device coordinates. A vertex shader might transform objects
+  // in another space to these, but all stages after the vertex
+  // stage, I believe expect normalized device coordinates.
+  //
+
+  vertices[0] = -0.5f; vertices[1] = -0.5f; vertices[2] = 0.0f;
+  vertices[3] =  0.5f; vertices[4] = -0.5f; vertices[5] = 0.0f;
+  vertices[6] =  0.0f; vertices[7] =  0.5f; vertices[8] = 0.0f;
+
+  //
+  // Create the triangle's VBO. Note this object pattern is universal across
+  // all of OpenGL.
+  //
+
+  glGenBuffers(1, &vbo);
+  // GL_ARRAY_BUFFER: buffer type of a vertex buffer object.
+  glBindBuffer(GL_ARRAY_BUFFER, vbo);
+  // Copies the vertex data into the buffer's memory.
+  // For the last arg:
+  // * GL_STREAM_DRAW: Data is set once and used by the GPU a few times at most
+  // * GL_STATIC_DRAW: Data is set once and used many times
+  // * GL_DYNAMIC_DRAW: The data is changed a lot and used many times.
+  glBufferData(GL_ARRAY_BUFFER, sizeof(vertices), vertices, GL_STATIC_DRAW);
 
   //
   // At this point, we can start the render loop.

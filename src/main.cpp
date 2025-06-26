@@ -4,6 +4,25 @@
 
 using namespace std;
 
+// Defines our vertices. Note they are 3 vertices, each with an
+// x, y, and z coordinate. Furthermore, they are in normalized
+// device coordinates. A vertex shader might transform objects
+// in another space to these, but all stages after the vertex
+// stage, I believe expect normalized device coordinates.
+float vertices[] = {
+  -0.5f, -0.5f, 0.0f,
+   0.5f, -0.5f, 0.0f,
+   0.0f,  0.5f, 0.0f
+};
+
+const char* vertex_shader_source =
+  "#version 330 core\n"
+  "layout (location = 0) in vec3 pos;\n"
+  "void main() {\n"
+  " gl_position = vec4(pos.x, pos.y, pos.z, 1.0);\n"
+  "}\0"
+;
+
 // When the user resizes the window, we invoke this callback to reset the
 // viewport.
 void framebuffer_size_callback(
@@ -17,7 +36,6 @@ void process_input(GLFWwindow* window);
 
 int main() {
   unsigned int vbo;
-  float vertices[9];
   int result;
   GLFWwindow* window;
 
@@ -75,18 +93,6 @@ int main() {
 
   // On user resizing of window, invoke this function.
   glfwSetFramebufferSizeCallback(window, framebuffer_size_callback);
-
-  //
-  // Define our vertices. Note they are 3 vertices, each with an
-  // x, y, and z coordinate. Furthermore, they are in normalized
-  // device coordinates. A vertex shader might transform objects
-  // in another space to these, but all stages after the vertex
-  // stage, I believe expect normalized device coordinates.
-  //
-
-  vertices[0] = -0.5f; vertices[1] = -0.5f; vertices[2] = 0.0f;
-  vertices[3] =  0.5f; vertices[4] = -0.5f; vertices[5] = 0.0f;
-  vertices[6] =  0.0f; vertices[7] =  0.5f; vertices[8] = 0.0f;
 
   //
   // Create the triangle's VBO. Note this object pattern is universal across

@@ -4,6 +4,8 @@
 
 using namespace std;
 
+// TODO: The following globals should probably be moved to individual structs.
+
 // Defines our vertices. Note they are 3 vertices, each with an
 // x, y, and z coordinate. Furthermore, they are in normalized
 // device coordinates. A vertex shader might transform objects
@@ -19,7 +21,15 @@ const char* vertex_shader_source =
   "#version 330 core\n"
   "layout (location = 0) in vec3 pos;\n"
   "void main() {\n"
-  " gl_position = vec4(pos.x, pos.y, pos.z, 1.0);\n"
+  " gl_Position = vec4(pos.x, pos.y, pos.z, 1.0);\n"
+  "}\0"
+;
+
+const char* frag_shader_source =
+  "#version 330 core\n"
+  "out vec4 frag_color;\n"
+  "void main() {\n"
+  " frag_color = vec4(1.0f, 0.0f, 0.0f, 1.0f);\n"
   "}\0"
 ;
 
@@ -35,8 +45,13 @@ void framebuffer_size_callback(
 void process_input(GLFWwindow* window);
 
 int main() {
-  unsigned int vbo;
+  unsigned int fragment_shader;
+  char info_log[512];
   int result;
+  unsigned int shader_program;
+  unsigned int vao;
+  unsigned int vbo;
+  unsigned int vertex_shader;
   GLFWwindow* window;
 
   //
@@ -95,6 +110,69 @@ int main() {
   glfwSetFramebufferSizeCallback(window, framebuffer_size_callback);
 
   //
+  // Initialize the vertex shader. Note the format of the function calls is a
+  // little different than what we see in glGenBuffers, etc. Nonetheless, it
+  // still follows the create, bind, do operation, unbind pattern.
+  //
+
+  vertex_shader = glCreateShader(GL_VERTEX_SHADER);
+  glShaderSource(vertex_shader, 1, &vertex_shader_source, NULL);
+  glCompileShader(vertex_shader);
+
+  glGetShaderiv(vertex_shader, GL_COMPILE_STATUS, &result);
+  if (!result) {
+    glGetShaderInfoLog(vertex_shader, 512, NULL, info_log);
+    cout << "error compiling vertex shader: " << info_log << endl;
+    return -1;
+  }
+
+  //
+  // Create the fragment shader.
+  //
+
+  fragment_shader = glCreateShader(GL_FRAGMENT_SHADER);
+  glShaderSource(fragment_shader, 1, &frag_shader_source, NULL);
+  glCompileShader(fragment_shader);
+
+  glGetShaderiv(fragment_shader, GL_COMPILE_STATUS, &result);
+  if (!result) {
+    glGetShaderInfoLog(fragment_shader, 512, NULL, info_log);
+    cout << "error compiling fragment shader: " << info_log << endl;
+    return -1;
+  }
+
+  //
+  // Now create the final shader program. We can think of the previous two
+  // steps as compiling individual object files, and this is linking them
+  // into a full executable.
+  //
+
+  shader_program = glCreateProgram();
+  glAttachShader(shader_program, vertex_shader);
+  glAttachShader(shader_program, fragment_shader);
+  glLinkProgram(shader_program);
+
+  glGetProgramiv(shader_program, GL_LINK_STATUS, &result);
+  if (!result) {
+    glGetProgramInfoLog(shader_program, 512, NULL, info_log);
+    cout << "error linking shader program: " << info_log << endl;
+    return -1;
+  }
+
+  // After linking, we've no need for the individual shader objects.
+  glDeleteShader(vertex_shader);
+  glDeleteShader(fragment_shader);
+
+  //
+  // Create the triangle's VAO. When bound while doing below VBO work, the VBO
+  // + attribute data is associated with the VAO. Then, all we need to do is
+  // the VAO and do our call.
+  //
+
+  glGenVertexArrays(1, &vao);
+  glBindVertexArray(vao);
+
+  //
   // Create the triangle's VBO. Note this object pattern is universal across
   // all of OpenGL.
   //
@@ -108,6 +186,30 @@ int main() {
   // * GL_STATIC_DRAW: Data is set once and used many times
   // * GL_DYNAMIC_DRAW: The data is changed a lot and used many times.
   glBufferData(GL_ARRAY_BUFFER, sizeof(vertices), vertices, GL_STATIC_DRAW);
+  // Specifies to OpenGL how to parse the vertices data for each vertex.
+  glVertexAttribPointer(
+    // Index the data begins at
+    0,
+    // The number of components per vertex
+    3,
+    // The type the data is.
+    GL_FLOAT,
+    // Whether the data should be normalized or not. I don't really know what
+    // this means.
+    GL_FALSE,
+    // The size in bytes we move from one piece of vertex data to the next.
+    3 * sizeof(float),
+    // An offset applied to the starting index. When I have texture data or
+    // other things in my shader, I would use this to index those particular
+    // params. So offset 0 is for the position, then offset 2 might be for
+    // a texture coordinate, and so on.
+    (void*)0
+  );
+  // Takes the atribute location as an argument. This enables the specific
+  // attribute in the shader at location 0. I do not know why OpenGL disables
+  // attributes
+  glEnableVertexAttribArray(0);
+  glBindBuffer(GL_ARRAY_BUFFER, 0);
 
   //
   // At this point, we can start the render loop.
@@ -122,6 +224,10 @@ int main() {
     // Set the clear color and then clear the window.
     glClearColor(0.3906f, 0.5820f, 0.9259f, 1.0f);
     glClear(GL_COLOR_BUFFER_BIT);
+
+    glUseProgram(shader_program);
+    glBindVertexArray(vao);
+    glDrawArrays(GL_TRIANGLES, 0, 3);
 
     // This swaps the color buffer. Having done Vulkan, it's crazy how much
     // work OpenGL/GLFW do for us here. In our case, we do simple double

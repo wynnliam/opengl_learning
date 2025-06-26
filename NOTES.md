@@ -125,4 +125,18 @@ time's sake, we will just do it the normie method.
 * This can store a large number of vertices in the GPU's memory.
 * Sending data to the GPU is slow, so we want to batch it in VBOs
   whenever possible.
+
+### Linking Vertex Attributes
+* Position data is stored as 32-bit floating point values
+* Each position is composed of 3 of those values
+* They are tightly packed too - no space between
+* The first value is the beginning of the buffer.
+
+#### Vertex Array Object
+* Problem with VBOs and attributes. You essentially need to bind all
+  that state everytime you do a draw call
+* To streamline, we can bind all that state in a VAO, which holds not
+  only the VBO, but all the attribute state as well
+* OpenGL Core actually requires this.
+* Then when you bind VAO, you bind the VBO + state
   

@@ -12,6 +12,9 @@ void framebuffer_size_callback(
   int height
 );
 
+// A simple handler for any GLFW input events.
+void process_input(GLFWwindow* window);
+
 int main() {
   int result;
   GLFWwindow* window;
@@ -78,6 +81,13 @@ int main() {
   while (!glfwWindowShouldClose(window)) {
     // This is where we process inputs and handle callbacks accordingly.
     glfwPollEvents();
+    // Once we poll events, we can check specific keys and inputs.
+    process_input(window);
+
+    // Set the clear color and then clear the window.
+    glClearColor(0.3906f, 0.5820f, 0.9259f, 1.0f);
+    glClear(GL_COLOR_BUFFER_BIT);
+
     // This swaps the color buffer. Having done Vulkan, it's crazy how much
     // work OpenGL/GLFW do for us here. In our case, we do simple double
     // buffering.
@@ -99,4 +109,10 @@ void framebuffer_size_callback(
   int height
 ) {
   glViewport(0, 0, width, height);
+}
+
+void process_input(GLFWwindow* window) {
+  if (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS) {
+    glfwSetWindowShouldClose(window, true);
+  }
 }

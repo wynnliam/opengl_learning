@@ -13,11 +13,11 @@ using namespace std;
 // in another space to these, but all stages after the vertex
 // stage, I believe expect normalized device coordinates.
 float vertices[] = {
-  // First triangle.
-   0.5f,  0.5f, 0.0f,   // Top right
-   0.5f, -0.5f, 0.0f,   // Bottom right
-  -0.5f, -0.5f, 0.0f,   // Bottom left
-  -0.5f,  0.5f, 0.0f,   // Top left
+  // Position           // Color
+   0.5f,  0.5f, 0.0f,   1.0f, 0.0f, 0.0f,   // Top right
+   0.5f, -0.5f, 0.0f,   0.0f, 1.0f, 0.0f,   // Bottom right
+  -0.5f, -0.5f, 0.0f,   0.0f, 0.0f, 1.0f,   // Bottom left
+  -0.5f,  0.5f, 0.0f,   1.0f, 1.0f, 0.0f,   // Top left
 };
 
 // To draw our triangles, we use indices to look up the particular vertices.
@@ -33,16 +33,17 @@ unsigned int indices[] = {
 const char* vertex_shader_source =
   "#version 330 core\n"
   "layout (location = 0) in vec3 pos;\n"
+  "layout (location = 1) in vec3 col;\n"
   "out vec4 vertex_color;\n"
   "void main() {\n"
   " gl_Position = vec4(pos.x, pos.y, pos.z, 1.0);\n"
-  " vertex_color = vec4(0.5, 0.0, 0.0, 1.0);\n"
+  " vertex_color = vec4(col.xyz, 1.0);\n"
   "}\0"
 ;
 
 const char* frag_shader_source =
   "#version 330 core\n"
-  "uniform vec4 vertex_color;\n"
+  "in vec4 vertex_color;\n"
   "out vec4 frag_color;\n"
   "void main() {\n"
   " frag_color = vertex_color;\n"
@@ -61,11 +62,6 @@ void framebuffer_size_callback(
 void process_input(GLFWwindow* window);
 
 int main() {
-  float color_val_blue;
-  float color_val_green;
-  float color_val_red;
-  float time_val;
-  int vertex_color_location;
   unsigned int ebo;
   unsigned int fragment_shader;
   char info_log[512];
@@ -234,9 +230,10 @@ int main() {
     GL_STATIC_DRAW
   );
 
-  // Specifies to OpenGL how to parse the vertices data for each vertex.
+  // Specifies to OpenGL how to parse the vertices position data for each
+  // vertex.
   glVertexAttribPointer(
-    // Index the data begins at
+    // The attribute for which this applies.
     0,
     // The number of components per vertex
     3,
@@ -246,17 +243,31 @@ int main() {
     // this means.
     GL_FALSE,
     // The size in bytes we move from one piece of vertex data to the next.
-    3 * sizeof(float),
+    6 * sizeof(float),
     // An offset applied to the starting index. When I have texture data or
     // other things in my shader, I would use this to index those particular
     // params. So offset 0 is for the position, then offset 2 might be for
     // a texture coordinate, and so on.
     (void*)0
   );
+
+  // Do the same for the color data
+  glVertexAttribPointer(
+    1,
+    3,
+    GL_FLOAT,
+    GL_FALSE,
+    6 * sizeof(float),
+    // We start at index 3 for the RGB data. Note this index is in bytes
+    (void*)(3 * sizeof(float))
+  );
+
   // Takes the atribute location as an argument. This enables the specific
   // attribute in the shader at location 0. I do not know why OpenGL disables
   // attributes
   glEnableVertexAttribArray(0);
+  // Now enable the color data.
+  glEnableVertexAttribArray(1);
 
   // You an unbind the array buffer, but not the element buffer. You can only
   // do that after unbinding the VAO. This is because the bound element buffer
@@ -281,22 +292,7 @@ int main() {
     glClearColor(0.3906f, 0.5820f, 0.9259f, 1.0f);
     glClear(GL_COLOR_BUFFER_BIT);
 
-    // Here's how we might set a uniform in our shader.
     glUseProgram(shader_program);
-    time_val = glfwGetTime();
-    color_val_green = (sin(time_val) / 2.0f) + 0.5f;
-    color_val_red = (cos(time_val) / 2.0f) + 0.5f;
-    color_val_blue = 1.0f - color_val_green;
-    vertex_color_location = 
-      glGetUniformLocation(shader_program, "vertex_color");
-    glUniform4f(
-      vertex_color_location,
-      color_val_red,
-      color_val_green,
-      color_val_blue,
-      1.0f
-    );
-
     glBindVertexArray(vao);
     glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
     // This is actually unneccessary, since we implicitly unbind it when we

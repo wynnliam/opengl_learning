@@ -139,4 +139,15 @@ time's sake, we will just do it the normie method.
   only the VBO, but all the attribute state as well
 * OpenGL Core actually requires this.
 * Then when you bind VAO, you bind the VBO + state
-  
+
+## Chapter 5: Shaders
+
+### GLSL
+
+### Vectors
+Vector types:
+vecn: the default vector of n floats.
+bvecn: a vector of n booleans.
+ivecn: a vector of n integers.
+uvecn: a vector of n unsigned integers.
+dvecn: a vector of n double components.

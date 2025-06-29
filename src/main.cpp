@@ -60,6 +60,7 @@ int main() {
   unsigned int ebo;
   unsigned int fragment_shader;
   char info_log[512];
+  int num_supported_vert_attribs;
   int result;
   unsigned int shader_program;
   unsigned int vao;
@@ -121,6 +122,14 @@ int main() {
 
   // On user resizing of window, invoke this function.
   glfwSetFramebufferSizeCallback(window, framebuffer_size_callback);
+
+  //
+  // Tells us how many vertex attributes are supported by the hardware. OpenGL
+  // supports at least 16.
+  //
+
+  glGetIntegerv(GL_MAX_VERTEX_ATTRIBS, &num_supported_vert_attribs);
+  cout << "max num vertex attributes: " << num_supported_vert_attribs << endl;
 
   //
   // Initialize the vertex shader. Note the format of the function calls is a

@@ -12,6 +12,9 @@ using namespace std;
 // device coordinates. A vertex shader might transform objects
 // in another space to these, but all stages after the vertex
 // stage, I believe expect normalized device coordinates.
+//
+// One thing to note: we only give data for four vertices. GPU
+// will interopolate data between points (called fragment interpolation)
 float vertices[] = {
   // Position           // Color
    0.5f,  0.5f, 0.0f,   1.0f, 0.0f, 0.0f,   // Top right

@@ -1,4 +1,5 @@
 #include "stdafx.h"
+#include "shaderdef.h"
 
 #include <cmath>
 #include <iostream>
@@ -33,26 +34,6 @@ unsigned int indices[] = {
   1, 2, 3
 };
 
-const char* vertex_shader_source =
-  "#version 330 core\n"
-  "layout (location = 0) in vec3 pos;\n"
-  "layout (location = 1) in vec3 col;\n"
-  "out vec4 vertex_color;\n"
-  "void main() {\n"
-  " gl_Position = vec4(pos.x, pos.y, pos.z, 1.0);\n"
-  " vertex_color = vec4(col.xyz, 1.0);\n"
-  "}\0"
-;
-
-const char* frag_shader_source =
-  "#version 330 core\n"
-  "in vec4 vertex_color;\n"
-  "out vec4 frag_color;\n"
-  "void main() {\n"
-  " frag_color = vertex_color;\n"
-  "}\0"
-;
-
 // When the user resizes the window, we invoke this callback to reset the
 // viewport.
 void framebuffer_size_callback(
@@ -66,14 +47,13 @@ void process_input(GLFWwindow* window);
 
 int main() {
   unsigned int ebo;
-  unsigned int fragment_shader;
   char info_log[512];
+  bool loaded_shader_program;
   int num_supported_vert_attribs;
   int result;
-  unsigned int shader_program;
   unsigned int vao;
   unsigned int vbo;
-  unsigned int vertex_shader;
+  shaderdef shader;
   GLFWwindow* window;
 
   //
@@ -140,58 +120,19 @@ int main() {
   cout << "max num vertex attributes: " << num_supported_vert_attribs << endl;
 
   //
-  // Initialize the vertex shader. Note the format of the function calls is a
-  // little different than what we see in glGenBuffers, etc. Nonetheless, it
-  // still follows the create, bind, do operation, unbind pattern.
+  // Load the shader program.
   //
 
-  vertex_shader = glCreateShader(GL_VERTEX_SHADER);
-  glShaderSource(vertex_shader, 1, &vertex_shader_source, NULL);
-  glCompileShader(vertex_shader);
+  loaded_shader_program = load_shader_program(
+    "./vertex_shader.glsl",
+    "./fragment_shader.glsl",
+    shader
+  );
 
-  glGetShaderiv(vertex_shader, GL_COMPILE_STATUS, &result);
-  if (!result) {
-    glGetShaderInfoLog(vertex_shader, 512, NULL, info_log);
-    cout << "error compiling vertex shader: " << info_log << endl;
-    return -1;
+  if (!loaded_shader_program) {
+    cout << "failed to build shader program" << endl;
+    return false;
   }
-
-  //
-  // Create the fragment shader.
-  //
-
-  fragment_shader = glCreateShader(GL_FRAGMENT_SHADER);
-  glShaderSource(fragment_shader, 1, &frag_shader_source, NULL);
-  glCompileShader(fragment_shader);
-
-  glGetShaderiv(fragment_shader, GL_COMPILE_STATUS, &result);
-  if (!result) {
-    glGetShaderInfoLog(fragment_shader, 512, NULL, info_log);
-    cout << "error compiling fragment shader: " << info_log << endl;
-    return -1;
-  }
-
-  //
-  // Now create the final shader program. We can think of the previous two
-  // steps as compiling individual object files, and this is linking them
-  // into a full executable.
-  //
-
-  shader_program = glCreateProgram();
-  glAttachShader(shader_program, vertex_shader);
-  glAttachShader(shader_program, fragment_shader);
-  glLinkProgram(shader_program);
-
-  glGetProgramiv(shader_program, GL_LINK_STATUS, &result);
-  if (!result) {
-    glGetProgramInfoLog(shader_program, 512, NULL, info_log);
-    cout << "error linking shader program: " << info_log << endl;
-    return -1;
-  }
-
-  // After linking, we've no need for the individual shader objects.
-  glDeleteShader(vertex_shader);
-  glDeleteShader(fragment_shader);
 
   //
   // Create the triangle's VAO. When bound while doing below VBO work, the VBO
@@ -295,7 +236,7 @@ int main() {
     glClearColor(0.3906f, 0.5820f, 0.9259f, 1.0f);
     glClear(GL_COLOR_BUFFER_BIT);
 
-    glUseProgram(shader_program);
+    glUseProgram(shader.id);
     glBindVertexArray(vao);
     glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
     // This is actually unneccessary, since we implicitly unbind it when we

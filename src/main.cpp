@@ -1,5 +1,6 @@
 #include "stdafx.h"
 
+#include <cmath>
 #include <iostream>
 
 using namespace std;
@@ -41,7 +42,7 @@ const char* vertex_shader_source =
 
 const char* frag_shader_source =
   "#version 330 core\n"
-  "in vec4 vertex_color;\n"
+  "uniform vec4 vertex_color;\n"
   "out vec4 frag_color;\n"
   "void main() {\n"
   " frag_color = vertex_color;\n"
@@ -60,6 +61,11 @@ void framebuffer_size_callback(
 void process_input(GLFWwindow* window);
 
 int main() {
+  float color_val_blue;
+  float color_val_green;
+  float color_val_red;
+  float time_val;
+  int vertex_color_location;
   unsigned int ebo;
   unsigned int fragment_shader;
   char info_log[512];
@@ -275,7 +281,22 @@ int main() {
     glClearColor(0.3906f, 0.5820f, 0.9259f, 1.0f);
     glClear(GL_COLOR_BUFFER_BIT);
 
+    // Here's how we might set a uniform in our shader.
     glUseProgram(shader_program);
+    time_val = glfwGetTime();
+    color_val_green = (sin(time_val) / 2.0f) + 0.5f;
+    color_val_red = (cos(time_val) / 2.0f) + 0.5f;
+    color_val_blue = 1.0f - color_val_green;
+    vertex_color_location = 
+      glGetUniformLocation(shader_program, "vertex_color");
+    glUniform4f(
+      vertex_color_location,
+      color_val_red,
+      color_val_green,
+      color_val_blue,
+      1.0f
+    );
+
     glBindVertexArray(vao);
     glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
     // This is actually unneccessary, since we implicitly unbind it when we

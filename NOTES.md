@@ -151,3 +151,13 @@ bvecn: a vector of n booleans.
 ivecn: a vector of n integers.
 uvecn: a vector of n unsigned integers.
 dvecn: a vector of n double components.
+
+### Uniforms
+* Method of passing data from CPU to GPU
+* They are global: *uniform* for all vertices
+  * Per-shader value **not** per-vertex
+  * Keep their value until changes or reset.
+
+**NOTE**: If you declare a uniform that isn't used anywhere in your GLSL code
+the compiler will silently remove the variable from the compiled version which
+is the cause for several frustrating errors; keep this in mind!

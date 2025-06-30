@@ -161,3 +161,39 @@ dvecn: a vector of n double components.
 **NOTE**: If you declare a uniform that isn't used anywhere in your GLSL code
 the compiler will silently remove the variable from the compiled version which
 is the cause for several frustrating errors; keep this in mind!
+
+## Chapter 6: Textures
+* Coordinates are from 0 to 1.
+  * (0, 0) is bottom left
+  * (1, 1) is top right
+
+### Texture Wrapping
+* `GL_REPEAT`: Repeat texture
+* `GL_MIRRORED_REPEAT`: Mirror when repeating
+* `GL_CLAMP_TO_EDGE`: Clamp values at 0 and 1
+* `GL_CLAMP_TO_BORDER`: Outside range given user-specified border
+
+### Texture Filtering
+* Point filtering and linear
+* Can specify for magnifying and minifying
+  * So point filter when scaling up, but linear smoothing when scaling down
+
+### Mipmaps
+* At different thresholds, use a texture twice as large or small as the last one
+* Prevents artifacts and saves on memory
+* Also apply filtering:
+
+* `GL_NEAREST_MIPMAP_NEAREST`: Takes nearest mipmap to match pixel size +
+  nearest neighbor interpolation for texture sampling
+* `GL_LINEAR_MIPMAP_NEAREST`: Takes nearest mipmap level and samples that
+  level using linear interopolation
+* `GL_NEAREST_MIPMAP_LINEAR`: Linearly interpolates between two mipmaps that
+  most closely match size of pixel and samples the interpolated level via
+  nearest neighbor interpolation
+* `GL_LNEAR_MIPMAP_LINEAR`: Linearly interpolates between the two closes
+  mipmaps and samples the interpolated level via interpolation
+
+### Texture Units
+* Texture is a uniform, yet didn't use `glUniform`.
+* We can use `glUniform1i`
+* The texture's uniform location: texture unit.

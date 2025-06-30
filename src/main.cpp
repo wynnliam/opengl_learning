@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "shaderdef.h"
+#include "texturedef.h"
 
 #include <cmath>
 #include <iostream>
@@ -18,10 +19,10 @@ using namespace std;
 // will interopolate data between points (called fragment interpolation)
 float vertices[] = {
   // Position           // Color
-   0.5f,  0.5f, 0.0f,   1.0f, 0.0f, 0.0f,   // Top right
-   0.5f, -0.5f, 0.0f,   0.0f, 1.0f, 0.0f,   // Bottom right
-  -0.5f, -0.5f, 0.0f,   0.0f, 0.0f, 1.0f,   // Bottom left
-  -0.5f,  0.5f, 0.0f,   1.0f, 1.0f, 0.0f,   // Top left
+   0.5f,  0.5f, 0.0f,   1.0f, 1.0f, 1.0f,   1.0f, 1.0f,   // Top right
+   0.5f, -0.5f, 0.0f,   1.0f, 1.0f, 1.0f,   1.0f, 0.0f,   // Bottom right
+  -0.5f, -0.5f, 0.0f,   1.0f, 1.0f, 1.0f,   0.0f, 0.0f,   // Bottom left
+  -0.5f,  0.5f, 0.0f,   1.0f, 1.0f, 1.0f,   0.0f, 1.0f,   // Top left
 };
 
 // To draw our triangles, we use indices to look up the particular vertices.
@@ -47,13 +48,15 @@ void process_input(GLFWwindow* window);
 
 int main() {
   unsigned int ebo;
-  char info_log[512];
   bool loaded_shader_program;
+  bool loaded_texture;
   int num_supported_vert_attribs;
   int result;
   unsigned int vao;
   unsigned int vbo;
   shaderdef shader;
+  texturedef texture_1;
+  texturedef texture_2;
   GLFWwindow* window;
 
   //
@@ -134,6 +137,26 @@ int main() {
     return false;
   }
 
+  // When we first load our textures, we must tell OpenGL which uniform
+  // belongs to which texture unit.
+  glUseProgram(shader.id);
+  glUniform1i(glGetUniformLocation(shader.id, "t1"), 0);
+  glUniform1i(glGetUniformLocation(shader.id, "t2"), 1);
+
+  //
+  // Load the texture.
+  //
+
+  loaded_texture = load_texture("./spaceman_front.png", texture_1);
+  if (loaded_texture == false) {
+    return -1;
+  }
+
+  loaded_texture = load_texture("./vision.png", texture_2);
+  if (loaded_texture == false) {
+    return -1;
+  }
+
   //
   // Create the triangle's VAO. When bound while doing below VBO work, the VBO
   // + attribute data is associated with the VAO. Then, all we need to do is
@@ -187,7 +210,7 @@ int main() {
     // this means.
     GL_FALSE,
     // The size in bytes we move from one piece of vertex data to the next.
-    6 * sizeof(float),
+    8 * sizeof(float),
     // An offset applied to the starting index. When I have texture data or
     // other things in my shader, I would use this to index those particular
     // params. So offset 0 is for the position, then offset 2 might be for
@@ -201,9 +224,19 @@ int main() {
     3,
     GL_FLOAT,
     GL_FALSE,
-    6 * sizeof(float),
+    8 * sizeof(float),
     // We start at index 3 for the RGB data. Note this index is in bytes
     (void*)(3 * sizeof(float))
+  );
+
+  // Do the same for the texture data.
+  glVertexAttribPointer(
+    2,
+    2,
+    GL_FLOAT,
+    GL_FALSE,
+    8 * sizeof(float),
+    (void*)(6 * sizeof(float))
   );
 
   // Takes the atribute location as an argument. This enables the specific
@@ -212,6 +245,8 @@ int main() {
   glEnableVertexAttribArray(0);
   // Now enable the color data.
   glEnableVertexAttribArray(1);
+  // Now enable the texture data.
+  glEnableVertexAttribArray(2);
 
   // You an unbind the array buffer, but not the element buffer. You can only
   // do that after unbinding the VAO. This is because the bound element buffer
@@ -237,6 +272,12 @@ int main() {
     glClear(GL_COLOR_BUFFER_BIT);
 
     glUseProgram(shader.id);
+    // Should do this when binding to set the texture unit location.
+    glActiveTexture(GL_TEXTURE0);
+    glBindTexture(GL_TEXTURE_2D, texture_1.id);
+    glActiveTexture(GL_TEXTURE1);
+    glBindTexture(GL_TEXTURE_2D, texture_2.id);
+
     glBindVertexArray(vao);
     glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
     // This is actually unneccessary, since we implicitly unbind it when we

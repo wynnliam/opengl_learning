@@ -60,6 +60,7 @@ int main() {
   shaderdef shader;
   texturedef texture_1;
   texturedef texture_2;
+  glm::mat4 trans_mat;
   GLFWwindow* window;
 
   glm_demo();
@@ -147,6 +148,26 @@ int main() {
   glUseProgram(shader.id);
   glUniform1i(glGetUniformLocation(shader.id, "t1"), 0);
   glUniform1i(glGetUniformLocation(shader.id, "t2"), 1);
+
+  //
+  // Set up our transformation matrix and add it to the shader.
+  //
+
+  // This will first scale the matrix by 0.5 in all directions, then rotate by
+  // 90 around the z-axis. Note that on rotation, make sure the vector is a
+  // unit vector!
+  trans_mat = glm::mat4(1.0f);
+  trans_mat = glm::rotate(trans_mat, glm::radians(90.0f), glm::vec3(0.0, 0.0, 1.0));
+  trans_mat = glm::scale (trans_mat, glm::vec3(0.5, 0.5, 0.5));
+
+  // Just like above, we set the uniform like so. Note that if you wanted to
+  // modify in real time, you'd need to set this each tick.
+  glUniformMatrix4fv(
+    glGetUniformLocation(shader.id, "transform"),
+    1,
+    GL_FALSE,
+    glm::value_ptr(trans_mat)
+  );
 
   //
   // Load the texture.

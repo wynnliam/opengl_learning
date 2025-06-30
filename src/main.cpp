@@ -46,6 +46,9 @@ void framebuffer_size_callback(
 // A simple handler for any GLFW input events.
 void process_input(GLFWwindow* window);
 
+// A tiny playground for vectors and matrices.
+void glm_demo();
+
 int main() {
   unsigned int ebo;
   bool loaded_shader_program;
@@ -58,6 +61,8 @@ int main() {
   texturedef texture_1;
   texturedef texture_2;
   GLFWwindow* window;
+
+  glm_demo();
 
   //
   // Initialize GLFW, and create an OpenGL context + Window.
@@ -311,4 +316,18 @@ void process_input(GLFWwindow* window) {
   if (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS) {
     glfwSetWindowShouldClose(window, true);
   }
+}
+
+void glm_demo() {
+  glm::vec4 my_vec(1.0f, 0.0f, 0.0f, 1.0f);
+  glm::mat4 trans = glm::mat4(1.0f);
+
+  cout << "Before translate:" << endl;
+  cout << my_vec.x << ", " << my_vec.y << ", " << my_vec.z << endl;
+
+  trans = glm::translate(trans, glm::vec3(1.0f, 1.0f, 0.0f));
+  my_vec = trans * my_vec;
+
+  cout << "After translate:" << endl;
+  cout << my_vec.x << ", " << my_vec.y << ", " << my_vec.z << endl;
 }

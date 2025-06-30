@@ -197,3 +197,14 @@ is the cause for several frustrating errors; keep this in mind!
 * Texture is a uniform, yet didn't use `glUniform`.
 * We can use `glUniform1i`
 * The texture's uniform location: texture unit.
+
+## Chapter 7: Transformations
+
+### Homogenous Coordinates
+* w coordinate of a vector is known as a homogenous coordinate.
+* To get 3D vector from a homogenous vector, divide x, y, z by w coordinate
+  * Why? Well a use case is something about perspective transforms.
+* When w is 0, vector cannot be translated so it is called a *direction vector*
+
+### Notes from Rotation
+* Quaternions not only safer (prevent gimbal lock) but computationally less expensive

@@ -208,3 +208,81 @@ is the cause for several frustrating errors; keep this in mind!
 
 ### Notes from Rotation
 * Quaternions not only safer (prevent gimbal lock) but computationally less expensive
+
+## Chapter 8: Coordinate Systems
+* We are [here](https://learnopengl.com/Getting-started/Coordinate-Systems)
+
+* Recall: OpenGL expects all verts to be in Normalized Device Coordinates (x, y, z values between -1 and 1)
+  after vertex shader is ran.
+  * Anything outside this range is **NOT** visible.
+
+* In our program, we determine the coordinate system we want to work in, and then apply transformation
+  matrices to make the coordinate system NDC.
+* The normal approach is a series of transformations.
+
+* These steps look like the following:
+1. Local Space
+  * Model is the entire "world" in this space
+  * I think it's something like (-1, 1) range is bounds of model. Or maybe like (0, 1) is bounds
+    of model. I think it mostly depends on the origin of the model. So like I think if the model
+    is origin is (0, 0, 0), then the range would be (-0.5, 0.5) on all axes
+  * Model Matrix to step 2.
+2. World Space
+  * Apply a translation, scale, rotation (model matrix) to place the model correctly in the world.
+  * View Matrix to step 3.
+3. View Space
+  * Apply a matrix (view matrix) to move world so its from perspective of camera.
+  * Projection matrix to step 4.
+4. Clip Space
+  * Apply projection matrix to get here.
+5. Screen Space
+
+### Clip Space
+* OpenGL expects a coordinates to be with a specific range
+  * -1 to 1
+  * Anything outside of this range is clipped (hence the name)
+
+* So projection matrix is the matrix that transforms our coordinate system to NDC
+* Projection matrix defines a *viewing box* where anything in it is preserved, anything
+  outside is clipped
+  * Technically with the perspective projection, its more like a pyramid, see below
+* This viewing box is called a frustum.
+
+* Projection matrix defines a projection, where we project 3d coordinates to 2d.
+
+* After we transform to clip space, the last thing we do is called *perspective division*
+  where we divide x, y, z coordinates by w coordinate.
+  * This division is what transforms 4D clip space to 3D normalized device coordinates.
+
+* Then we transform NDC to screen coordinates using the settings from `glViewport`.
+
+* Alright so how do we define the projection?
+
+### Orthographic Projection
+* Cube-like frustum box.
+* Directly maps all coordinates inside the frustum to NDC without any special side
+  effects.
+* Does not take perspective into account: far things wont appear small and near things
+  wont appear big.
+
+### Perspective Projection
+* Fixes "problem" above (only a problem if you desire perspective, 2D games wont care,
+  for example).
+* Orthographic turns out to be a special case of perspective projection
+* To be honest, I'd read the chapter in your computer graphics book on this. It breaks
+  the math down pretty nicely.
+
+### Putting it all together
+* `V_clip = M_proj * M_view * M_model * V_local`
+* Backwards due to matrix multiplication rules: read right to left
+* OpenGL will do perspective division
+* OpenGL will also us `glViewport` to map NDC to screen coordinates
+
+## Going 3D
+* For view matrix, we need to move the world around the camera
+  * So to have a camera go back n steps, we need to move the world n steps forward.
+
+* By convention, OpenGL is a right-handed system.
+  * Positive X is to your right
+  * Positive Y is up
+  * Positive Z is through screen toward you

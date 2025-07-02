@@ -53,6 +53,9 @@ int main() {
   unsigned int ebo;
   bool loaded_shader_program;
   bool loaded_texture;
+  glm::mat4 mat_model;
+  glm::mat4 mat_proj;
+  glm::mat4 mat_view;
   int num_supported_vert_attribs;
   int result;
   unsigned int vao;
@@ -60,7 +63,6 @@ int main() {
   shaderdef shader;
   texturedef texture_1;
   texturedef texture_2;
-  glm::mat4 trans_mat;
   GLFWwindow* window;
 
   glm_demo();
@@ -150,23 +152,50 @@ int main() {
   glUniform1i(glGetUniformLocation(shader.id, "t2"), 1);
 
   //
-  // Set up our transformation matrix and add it to the shader.
+  // Set up our model, view, and projection matrices and add them to the
+  // shader.
   //
 
-  // This will first scale the matrix by 0.5 in all directions, then rotate by
-  // 90 around the z-axis. Note that on rotation, make sure the vector is a
-  // unit vector!
-  trans_mat = glm::mat4(1.0f);
-  trans_mat = glm::rotate(trans_mat, glm::radians(90.0f), glm::vec3(0.0, 0.0, 1.0));
-  trans_mat = glm::scale (trans_mat, glm::vec3(0.5, 0.5, 0.5));
+  mat_model = glm::mat4(1.0f);
+  mat_model = glm::rotate(
+    mat_model,
+    glm::radians(-55.0f), glm::vec3(1.0f, 0.0f, 0.0f)
+  );
 
-  // Just like above, we set the uniform like so. Note that if you wanted to
-  // modify in real time, you'd need to set this each tick.
+  mat_view = glm::mat4(1.0f);
+  // Note that we are translating the scene in the reverse direction of where
+  // we want to move.
+  mat_view = glm::translate(mat_view, glm::vec3(0.0f, 0.0f, -3.0f));
+
+  mat_proj = glm::perspective(
+    glm::radians(45.0f),
+    800.0f / 600.0f,
+    0.1f,
+    100.0f
+  );
+
+  // Just like above, we set the uniform for matrices like so. Note that if you
+  // wanted to modify these in real time, you'd need to set this each tick.
+
   glUniformMatrix4fv(
-    glGetUniformLocation(shader.id, "transform"),
+    glGetUniformLocation(shader.id, "model"),
     1,
     GL_FALSE,
-    glm::value_ptr(trans_mat)
+    glm::value_ptr(mat_model)
+  );
+
+  glUniformMatrix4fv(
+    glGetUniformLocation(shader.id, "view"),
+    1,
+    GL_FALSE,
+    glm::value_ptr(mat_view)
+  );
+
+  glUniformMatrix4fv(
+    glGetUniformLocation(shader.id, "proj"),
+    1,
+    GL_FALSE,
+    glm::value_ptr(mat_proj)
   );
 
   //

@@ -7,10 +7,12 @@ layout (location = 2) in vec2 tex;
 out vec2 tex_coord;
 out vec4 vertex_color;
 
-uniform mat4 transform;
+uniform mat4 model;
+uniform mat4 view;
+uniform mat4 proj;
 
 void main() {
- gl_Position = transform * vec4(pos.x, pos.y, pos.z, 1.0);
+ gl_Position = proj * view * model * vec4(pos, 1.0);
 
  vertex_color = vec4(col.xyz, 1.0);
  tex_coord = tex;

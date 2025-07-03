@@ -1,7 +1,6 @@
 #include "cube.h"
 #include "stdafx.h"
 #include "shaderdef.h"
-#include "texturedef.h"
 
 #include <cmath>
 #include <iostream>
@@ -46,19 +45,18 @@ void glm_demo();
 int main() {
   float curr_time;
   unsigned int ebo;
+  glm::vec3 light_color;
   bool loaded_shader_program;
-  bool loaded_texture;
   glm::mat4 mat_model;
   glm::mat4 mat_proj;
   glm::mat4 mat_view;
   int num_supported_vert_attribs;
+  glm::vec3 object_color;
   int result;
   unsigned int vao;
   unsigned int vbo;
   const float radius = 10.0f;
   shaderdef shader;
-  texturedef texture_1;
-  texturedef texture_2;
   GLFWwindow* window;
 
   glm_demo();
@@ -139,8 +137,8 @@ int main() {
   //
 
   loaded_shader_program = load_shader_program(
-    "./shaders/intro_shader/vertex_shader.glsl",
-    "./shaders/intro_shader/fragment_shader.glsl",
+    "./shaders/light_shader/vertex_shader.glsl",
+    "./shaders/light_shader/fragment_shader.glsl",
     shader
   );
 
@@ -149,11 +147,21 @@ int main() {
     return false;
   }
 
-  // When we first load our textures, we must tell OpenGL which uniform
-  // belongs to which texture unit.
   glUseProgram(shader.id);
-  glUniform1i(glGetUniformLocation(shader.id, "t1"), 0);
-  glUniform1i(glGetUniformLocation(shader.id, "t2"), 1);
+
+  object_color = glm::vec3(0.75f, 0.24f, 0.16f);
+  glUniform3fv(
+    glGetUniformLocation(shader.id, "object_color"),
+    1,
+    glm::value_ptr(object_color)
+  );
+
+  light_color = glm::vec3(1.0f, 1.0f, 1.0f);
+  glUniform3fv(
+    glGetUniformLocation(shader.id, "light_color"),
+    1,
+    glm::value_ptr(light_color)
+  );
 
   //
   // Set up our model, view, and projection matrices and add them to the
@@ -163,7 +171,7 @@ int main() {
   mat_model = glm::mat4(1.0f);
   mat_model = glm::rotate(
     mat_model,
-    glm::radians(-55.0f), glm::vec3(1.0f, 0.0f, 0.0f)
+    glm::radians(0.0f), glm::vec3(1.0f, 0.0f, 0.0f)
   );
 
   mat_view = glm::mat4(1.0f);
@@ -203,20 +211,6 @@ int main() {
     GL_FALSE,
     glm::value_ptr(mat_proj)
   );
-
-  //
-  // Load the texture.
-  //
-
-  loaded_texture = load_texture("./spaceman_front.png", texture_1);
-  if (loaded_texture == false) {
-    return -1;
-  }
-
-  loaded_texture = load_texture("./vision.png", texture_2);
-  if (loaded_texture == false) {
-    return -1;
-  }
 
   //
   // Create the triangle's VAO. When bound while doing below VBO work, the VBO
@@ -304,10 +298,6 @@ int main() {
   // attribute in the shader at location 0. I do not know why OpenGL disables
   // attributes
   glEnableVertexAttribArray(0);
-  // Now enable the color data.
-  glEnableVertexAttribArray(1);
-  // Now enable the texture data.
-  glEnableVertexAttribArray(2);
 
   // You an unbind the array buffer, but not the element buffer. You can only
   // do that after unbinding the VAO. This is because the bound element buffer
@@ -383,11 +373,6 @@ int main() {
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
     glUseProgram(shader.id);
-    // Should do this when binding to set the texture unit location.
-    glActiveTexture(GL_TEXTURE0);
-    glBindTexture(GL_TEXTURE_2D, texture_1.id);
-    glActiveTexture(GL_TEXTURE1);
-    glBindTexture(GL_TEXTURE_2D, texture_2.id);
 
     glBindVertexArray(vao);
     glDrawElements(GL_TRIANGLES, 36, GL_UNSIGNED_INT, 0);

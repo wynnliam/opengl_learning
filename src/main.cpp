@@ -47,11 +47,14 @@ int main() {
   unsigned int ebo;
   glm::vec3 light_color;
   bool loaded_shader_program;
+  glm::vec3 light_source;
+  shaderdef light_source_shader;
   glm::mat4 mat_model;
   glm::mat4 mat_proj;
   glm::mat4 mat_view;
   int num_supported_vert_attribs;
   glm::vec3 object_color;
+  glm::vec3 object_position;
   int result;
   unsigned int vao;
   unsigned int vbo;
@@ -133,6 +136,21 @@ int main() {
   cout << "max num vertex attributes: " << num_supported_vert_attribs << endl;
 
   //
+  // Load the light source shader program
+  //
+
+  loaded_shader_program = load_shader_program(
+    "./shaders/light_shader/vertex_shader.glsl",
+    "./shaders/light_shader/light_source.glsl",
+    light_source_shader
+  );
+
+  if (!loaded_shader_program) {
+    cout << "failed to load light source shader program" << endl;
+    return -1;
+  }
+
+  //
   // Load the shader program.
   //
 
@@ -144,7 +162,7 @@ int main() {
 
   if (!loaded_shader_program) {
     cout << "failed to build shader program" << endl;
-    return false;
+    return -1;
   }
 
   glUseProgram(shader.id);
@@ -320,6 +338,18 @@ int main() {
   );
 
   //
+  // Initialize the light source.
+  //
+
+  light_source = glm::vec3(1.2f, 1.0f, 2.0f);
+
+  //
+  // Initialize the object position.
+  //
+
+  object_position = glm::vec3(0.0f, 0.0f, 0.0f);
+
+  //
   // At this point, we can start the render loop.
   //
 
@@ -341,19 +371,32 @@ int main() {
       camera.up
     );
 
-    glUniformMatrix4fv(
-      glGetUniformLocation(shader.id, "view"),
-      1,
-      GL_FALSE,
-      glm::value_ptr(mat_view)
-    );
-
     // Update the view matrix using the fov
     mat_proj = glm::perspective(
       glm::radians(fov),
       800.0f / 600.0f,
       0.1f,
       100.0f
+    );
+
+    // You could set this once, but sometimes you actually want to disable it.
+    // My suggestion is to set it per-shader. Or try to group shaders by if you
+    // need it or not.
+    glEnable(GL_DEPTH_TEST);
+
+    // Set the clear color and then clear the window.
+    //glClearColor(0.3906f, 0.5820f, 0.9259f, 1.0f);
+    glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
+    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+
+    // Draw the object.
+    glUseProgram(shader.id);
+
+    glUniformMatrix4fv(
+      glGetUniformLocation(shader.id, "view"),
+      1,
+      GL_FALSE,
+      glm::value_ptr(mat_view)
     );
 
     glUniformMatrix4fv(
@@ -363,22 +406,46 @@ int main() {
       glm::value_ptr(mat_proj)
     );
 
-    // You could set this once, but sometimes you actually want to disable it.
-    // My suggestion is to set it per-shader. Or try to group shaders by if you
-    // need it or not.
-    glEnable(GL_DEPTH_TEST);
-
-    // Set the clear color and then clear the window.
-    glClearColor(0.3906f, 0.5820f, 0.9259f, 1.0f);
-    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-
-    glUseProgram(shader.id);
+    mat_model = glm::mat4(1.0f);
+    mat_model = glm::translate(mat_model, object_position);
+    glUniformMatrix4fv(
+      glGetUniformLocation(shader.id, "model"),
+      1,
+      GL_FALSE,
+      glm::value_ptr(mat_model)
+    );
 
     glBindVertexArray(vao);
     glDrawElements(GL_TRIANGLES, 36, GL_UNSIGNED_INT, 0);
-    // This is actually unneccessary, since we implicitly unbind it when we
-    // bind another object.
+
+    // Now draw the light source.
+    glUseProgram(light_source_shader.id);
+    glUniformMatrix4fv(
+      glGetUniformLocation(shader.id, "view"),
+      1,
+      GL_FALSE,
+      glm::value_ptr(mat_view)
+    );
+
+    glUniformMatrix4fv(
+      glGetUniformLocation(shader.id, "proj"),
+      1,
+      GL_FALSE,
+      glm::value_ptr(mat_proj)
+    );
+
+    mat_model = glm::mat4(1.0f);
+    mat_model = glm::translate(mat_model, light_source);
+    mat_model = glm::scale(mat_model, glm::vec3(0.2f));
+    glUniformMatrix4fv(
+      glGetUniformLocation(shader.id, "model"),
+      1,
+      GL_FALSE,
+      glm::value_ptr(mat_model)
+    );
+
     glBindVertexArray(vao);
+    glDrawElements(GL_TRIANGLES, 36, GL_UNSIGNED_INT, 0);
 
     // This swaps the color buffer. Having done Vulkan, it's crazy how much
     // work OpenGL/GLFW do for us here. In our case, we do simple double

@@ -1,3 +1,4 @@
+#include "cube.h"
 #include "stdafx.h"
 #include "shaderdef.h"
 #include "texturedef.h"
@@ -8,32 +9,6 @@
 using namespace std;
 
 // TODO: The following globals should probably be moved to individual structs.
-
-// Defines our vertices. Note they are 4 vertices, each with an
-// x, y, and z coordinate. Furthermore, they are in normalized
-// device coordinates. A vertex shader might transform objects
-// in another space to these, but all stages after the vertex
-// stage, I believe expect normalized device coordinates.
-//
-// One thing to note: we only give data for four vertices. GPU
-// will interopolate data between points (called fragment interpolation)
-float vertices[] = {
-  // Position           // Color
-   0.5f,  0.5f, 0.0f,   1.0f, 1.0f, 1.0f,   1.0f, 1.0f,   // Top right
-   0.5f, -0.5f, 0.0f,   1.0f, 1.0f, 1.0f,   1.0f, 0.0f,   // Bottom right
-  -0.5f, -0.5f, 0.0f,   1.0f, 1.0f, 1.0f,   0.0f, 0.0f,   // Bottom left
-  -0.5f,  0.5f, 0.0f,   1.0f, 1.0f, 1.0f,   0.0f, 1.0f,   // Top left
-};
-
-// To draw our triangles, we use indices to look up the particular vertices.
-// This saves on space since we store all vertices exactly once, and give this
-// to the GPU to look up the vertices and render them as triangles.
-unsigned int indices[] = {
-  // First triangle
-  0, 1, 3,
-  // Second triangle
-  1, 2, 3
-};
 
 // When the user resizes the window, we invoke this callback to reset the
 // viewport.
@@ -322,9 +297,14 @@ int main() {
     // Once we poll events, we can check specific keys and inputs.
     process_input(window);
 
+    // You could set this once, but sometimes you actually want to disable it.
+    // My suggestion is to set it per-shader. Or try to group shaders by if you
+    // need it or not.
+    glEnable(GL_DEPTH_TEST);
+
     // Set the clear color and then clear the window.
     glClearColor(0.3906f, 0.5820f, 0.9259f, 1.0f);
-    glClear(GL_COLOR_BUFFER_BIT);
+    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
     glUseProgram(shader.id);
     // Should do this when binding to set the texture unit location.
@@ -334,7 +314,7 @@ int main() {
     glBindTexture(GL_TEXTURE_2D, texture_2.id);
 
     glBindVertexArray(vao);
-    glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
+    glDrawElements(GL_TRIANGLES, 36, GL_UNSIGNED_INT, 0);
     // This is actually unneccessary, since we implicitly unbind it when we
     // bind another object.
     glBindVertexArray(vao);

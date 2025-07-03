@@ -278,7 +278,7 @@ is the cause for several frustrating errors; keep this in mind!
 * OpenGL will do perspective division
 * OpenGL will also us `glViewport` to map NDC to screen coordinates
 
-## Going 3D
+### Going 3D
 * For view matrix, we need to move the world around the camera
   * So to have a camera go back n steps, we need to move the world n steps forward.
 
@@ -286,3 +286,10 @@ is the cause for several frustrating errors; keep this in mind!
   * Positive X is to your right
   * Positive Y is up
   * Positive Z is through screen toward you
+
+### Z-buffer 
+* When first rendering, some sides of the cube are being drawn over other sides.
+* OpenGL draws triangle by triangle, fragment by fragment. It will simply overwrite
+  pixels that have already been drawn before.
+* Luckily, OpenGL stores depth info in the z-buffer.
+* Depth Testing: If current fragment is behind other fragment, it is discared.

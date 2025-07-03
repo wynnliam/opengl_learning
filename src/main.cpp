@@ -10,11 +10,21 @@ using namespace std;
 
 struct cameradef {
   glm::vec3 pos;
-  glm::vec3 target;
-  glm::vec3 direction;
+  glm::vec3 forward;
   glm::vec3 up;
   glm::vec3 right;
 };
+
+cameradef camera;
+
+float delta_time = 0.0f;
+float last_time = 0.0f;
+float last_mouse_x = 400.0f;
+float last_mouse_y = 300.0f;
+float cam_yaw = 0.0f;
+float cam_pitch = 0.0f;
+bool first_mouse = true;
+float fov = 45.0f;
 
 // When the user resizes the window, we invoke this callback to reset the
 // viewport.
@@ -27,11 +37,14 @@ void framebuffer_size_callback(
 // A simple handler for any GLFW input events.
 void process_input(GLFWwindow* window);
 
+void mouse_callback(GLFWwindow* window, double xpos, double ypos);
+void scroll_callback(GLFWwindow* window, double offsetx, double offsety);
+
 // A tiny playground for vectors and matrices.
 void glm_demo();
 
 int main() {
-  cameradef camera;
+  float curr_time;
   unsigned int ebo;
   bool loaded_shader_program;
   bool loaded_texture;
@@ -72,6 +85,14 @@ int main() {
   // The tutorial doesn't explain, but this must be where we make the OpenGL
   // context.
   glfwMakeContextCurrent(window);
+
+  // This forces the mouse to stay in the center of the window (unless
+  // we lose focus).
+  glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
+  // On mouse event use this call back
+  glfwSetCursorPosCallback(window, mouse_callback);
+  // Set scroll event
+  glfwSetScrollCallback(window, scroll_callback);
 
   //
   // Now set up GLAD. This function loads all the OpenGL function pointers so
@@ -298,28 +319,36 @@ int main() {
   glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0);
 
   //
+  // Initialize the camera.
+  //
+
+  camera.pos = glm::vec3(0.0f, 0.0f, 3.0f);
+  camera.forward = glm::vec3(0.0f, 0.0f, -1.0f);
+  camera.up = glm::vec3(0.0f, 1.0f, 0.0f);
+  camera.right = glm::normalize(
+    glm::cross(camera.forward, camera.up)
+  );
+
+  //
   // At this point, we can start the render loop.
   //
 
   while (!glfwWindowShouldClose(window)) {
+    // Update the time vals
+    curr_time = glfwGetTime();
+    delta_time = curr_time - last_time;
+    last_time = curr_time;
+
     // This is where we process inputs and handle callbacks accordingly.
     glfwPollEvents();
     // Once we poll events, we can check specific keys and inputs.
     process_input(window);
 
-    // Do camera updates.
-    camera.pos = glm::vec3(
-      (float)sin(glfwGetTime()) * radius,
-      0.0f,
-      (float)cos(glfwGetTime()) * radius
-    );
-
-    camera.target = glm::vec3(0.0f, 0.0f, 0.0f);
-
+    // Update view matrix using camera.
     mat_view = glm::lookAt(
       camera.pos,
-      camera.target,
-      glm::vec3(0.0f, 1.0f, 0.0f)
+      camera.pos + camera.forward,
+      camera.up
     );
 
     glUniformMatrix4fv(
@@ -327,6 +356,21 @@ int main() {
       1,
       GL_FALSE,
       glm::value_ptr(mat_view)
+    );
+
+    // Update the view matrix using the fov
+    mat_proj = glm::perspective(
+      glm::radians(fov),
+      800.0f / 600.0f,
+      0.1f,
+      100.0f
+    );
+
+    glUniformMatrix4fv(
+      glGetUniformLocation(shader.id, "proj"),
+      1,
+      GL_FALSE,
+      glm::value_ptr(mat_proj)
     );
 
     // You could set this once, but sometimes you actually want to disable it.
@@ -374,9 +418,88 @@ void framebuffer_size_callback(
   glViewport(0, 0, width, height);
 }
 
+void mouse_callback(GLFWwindow* window, double xpos, double ypos) {
+  glm::vec3 cam_direction;
+  const float sensitivity = 0.1f;
+  float xoffset;
+  float yoffset;
+
+  //
+  // Handles first mouse event where we first enter the window. This prevents
+  // big jumps
+  //
+
+  if (first_mouse) {
+    last_mouse_x = xpos;
+    last_mouse_y = ypos;
+    first_mouse = false;
+  }
+
+  xoffset = xpos - last_mouse_x;
+  yoffset = last_mouse_y - ypos;
+
+  last_mouse_x = xpos;
+  last_mouse_y = ypos;
+
+  xoffset *= sensitivity;
+  yoffset *= sensitivity;
+
+  cam_yaw += xoffset;
+  cam_pitch += yoffset;
+
+  if (cam_pitch > 89.0f) {
+    cam_pitch = 89.0f;
+  }
+
+  if (cam_pitch < -89.0f) {
+    cam_pitch = -89.0f;
+  }
+
+  cam_direction = glm::vec3(
+    cos(glm::radians(cam_yaw)) * cos(glm::radians(cam_pitch)),
+    sin(glm::radians(cam_pitch)),
+    sin(glm::radians(cam_yaw)) * cos(glm::radians(cam_pitch))
+  );
+
+  camera.forward = glm::normalize(cam_direction);
+  camera.right = glm::normalize(
+    glm::cross(camera.forward, camera.up)
+  );
+}
+
 void process_input(GLFWwindow* window) {
+  const float camera_speed = 2.5f * delta_time;
+
   if (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS) {
     glfwSetWindowShouldClose(window, true);
+  }
+
+  if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS) {
+    camera.pos += camera_speed * camera.forward;
+  }
+
+  if (glfwGetKey(window, GLFW_KEY_S) == GLFW_PRESS) {
+    camera.pos -= camera_speed * camera.forward;
+  }
+
+  if (glfwGetKey(window, GLFW_KEY_D) == GLFW_PRESS) {
+    camera.pos += camera_speed * camera.right;
+  }
+
+  if (glfwGetKey(window, GLFW_KEY_A) == GLFW_PRESS) {
+    camera.pos -= camera_speed * camera.right;
+  }
+}
+
+void scroll_callback(GLFWwindow* window, double offsetx, double offsety) {
+  fov -= (float)offsety;
+
+  if (fov < 1.0f) {
+    fov = 1.0f;
+  }
+
+  if (fov > 45.0f) {
+    fov = 45.0f;
   }
 }
 

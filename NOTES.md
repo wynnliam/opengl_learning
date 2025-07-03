@@ -293,3 +293,11 @@ is the cause for several frustrating errors; keep this in mind!
   pixels that have already been drawn before.
 * Luckily, OpenGL stores depth info in the z-buffer.
 * Depth Testing: If current fragment is behind other fragment, it is discared.
+
+## Chapter 9: Camera
+
+### Camera/View Space
+* Creating a coordinate system with 3 axes
+  * One forward
+  * One up
+  * One right

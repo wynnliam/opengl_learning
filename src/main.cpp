@@ -8,7 +8,13 @@
 
 using namespace std;
 
-// TODO: The following globals should probably be moved to individual structs.
+struct cameradef {
+  glm::vec3 pos;
+  glm::vec3 target;
+  glm::vec3 direction;
+  glm::vec3 up;
+  glm::vec3 right;
+};
 
 // When the user resizes the window, we invoke this callback to reset the
 // viewport.
@@ -25,6 +31,7 @@ void process_input(GLFWwindow* window);
 void glm_demo();
 
 int main() {
+  cameradef camera;
   unsigned int ebo;
   bool loaded_shader_program;
   bool loaded_texture;
@@ -35,6 +42,7 @@ int main() {
   int result;
   unsigned int vao;
   unsigned int vbo;
+  const float radius = 10.0f;
   shaderdef shader;
   texturedef texture_1;
   texturedef texture_2;
@@ -159,6 +167,8 @@ int main() {
     glm::value_ptr(mat_model)
   );
 
+  // NOTE: I've decided to keep this here. But when we do our actual camera, we'd
+  // modify this each update.
   glUniformMatrix4fv(
     glGetUniformLocation(shader.id, "view"),
     1,
@@ -296,6 +306,28 @@ int main() {
     glfwPollEvents();
     // Once we poll events, we can check specific keys and inputs.
     process_input(window);
+
+    // Do camera updates.
+    camera.pos = glm::vec3(
+      (float)sin(glfwGetTime()) * radius,
+      0.0f,
+      (float)cos(glfwGetTime()) * radius
+    );
+
+    camera.target = glm::vec3(0.0f, 0.0f, 0.0f);
+
+    mat_view = glm::lookAt(
+      camera.pos,
+      camera.target,
+      glm::vec3(0.0f, 1.0f, 0.0f)
+    );
+
+    glUniformMatrix4fv(
+      glGetUniformLocation(shader.id, "view"),
+      1,
+      GL_FALSE,
+      glm::value_ptr(mat_view)
+    );
 
     // You could set this once, but sometimes you actually want to disable it.
     // My suggestion is to set it per-shader. Or try to group shaders by if you

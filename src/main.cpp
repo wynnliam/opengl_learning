@@ -139,8 +139,8 @@ int main() {
   //
 
   loaded_shader_program = load_shader_program(
-    "./vertex_shader.glsl",
-    "./fragment_shader.glsl",
+    "./shaders/intro_shader/vertex_shader.glsl",
+    "./shaders/intro_shader/fragment_shader.glsl",
     shader
   );
 

@@ -283,7 +283,7 @@ int main() {
     // this means.
     GL_FALSE,
     // The size in bytes we move from one piece of vertex data to the next.
-    8 * sizeof(float),
+    11 * sizeof(float),
     // An offset applied to the starting index. When I have texture data or
     // other things in my shader, I would use this to index those particular
     // params. So offset 0 is for the position, then offset 2 might be for
@@ -297,7 +297,7 @@ int main() {
     3,
     GL_FLOAT,
     GL_FALSE,
-    8 * sizeof(float),
+    11 * sizeof(float),
     // We start at index 3 for the RGB data. Note this index is in bytes
     (void*)(3 * sizeof(float))
   );
@@ -308,14 +308,25 @@ int main() {
     2,
     GL_FLOAT,
     GL_FALSE,
-    8 * sizeof(float),
+    11 * sizeof(float),
     (void*)(6 * sizeof(float))
+  );
+
+  // Do the same for the normal data.
+  glVertexAttribPointer(
+    3,
+    3,
+    GL_FLOAT,
+    GL_FALSE,
+    11 * sizeof(float),
+    (void*)(8 * sizeof(float))
   );
 
   // Takes the atribute location as an argument. This enables the specific
   // attribute in the shader at location 0. I do not know why OpenGL disables
   // attributes
   glEnableVertexAttribArray(0);
+  glEnableVertexAttribArray(3);
 
   // You an unbind the array buffer, but not the element buffer. You can only
   // do that after unbinding the VAO. This is because the bound element buffer

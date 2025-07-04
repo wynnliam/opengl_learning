@@ -301,3 +301,34 @@ is the cause for several frustrating errors; keep this in mind!
   * One forward
   * One up
   * One right
+
+# Part 2: Lighting
+
+## Chapter 1: Colors
+Nothing to add here, we basically set up a test-bench scene to work on
+
+## Chapter 2: Basic Lighting
+* Phong Lighting Model - 3 components:
+1. Ambient
+  * Even in total darkness, a basic color that
+2. Diffuse
+  * Directional impact of a light on the object
+3. Specular
+  * When dealing with shiny objects, gives that bright spot.
+
+### Ambient Lighting
+* Something about direct and indirect lighting sources
+  * So lights not directly visible can impact the color of an object
+  * Dealing with both of these is what a *global illumination algorithm* does
+
+* The simplest of these global illuminations is a small constant
+  called *ambient strength* applied to the light color
+
+### Diffuse Lighting
+* Light from some source that is more directly hitting the object's fragments
+  will light those fragments more.
+* We model this by saying if an object's surface is perpendicular, that is maximal
+* To compute this, we need a vector called the surface's *Normal*
+  * This is a vector that is perpendicular to the surface, and the angle between
+    it and the direction of the light source is trivial to compute with a dot
+    product

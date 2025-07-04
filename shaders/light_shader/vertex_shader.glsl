@@ -1,6 +1,10 @@
 #version 330 core
 
 layout (location = 0) in vec3 pos;
+// Note that these two aren't used in this shader program (for now),
+// but are still defined since our model contains them.
+layout (location = 1) in vec3 col;
+layout (location = 2) in vec2 tex;
 
 uniform mat4 model;
 uniform mat4 view;

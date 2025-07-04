@@ -150,6 +150,15 @@ int main() {
     return -1;
   }
 
+  glUseProgram(light_source_shader.id);
+
+  light_color = glm::vec3(1.0f, 1.0f, 1.0f);
+  glUniform3fv(
+    glGetUniformLocation(light_source_shader.id, "light_color"),
+    1,
+    glm::value_ptr(light_color)
+  );
+
   //
   // Load the shader program.
   //
@@ -167,6 +176,9 @@ int main() {
 
   glUseProgram(shader.id);
 
+  // Note we probably want to set these in the loop. Realistically you wouldm
+  // but our goal here isn't to make the most efficient rendering engine. It
+  // is to learn OpenGL.
   object_color = glm::vec3(0.75f, 0.24f, 0.16f);
   glUniform3fv(
     glGetUniformLocation(shader.id, "object_color"),
@@ -174,11 +186,17 @@ int main() {
     glm::value_ptr(object_color)
   );
 
-  light_color = glm::vec3(1.0f, 1.0f, 1.0f);
   glUniform3fv(
     glGetUniformLocation(shader.id, "light_color"),
     1,
     glm::value_ptr(light_color)
+  );
+
+  light_source = glm::vec3(1.2f, 1.0f, 2.0f);
+  glUniform3fv(
+    glGetUniformLocation(shader.id, "light_pos"),
+    1,
+    glm::value_ptr(light_source)
   );
 
   //
@@ -347,12 +365,6 @@ int main() {
   camera.right = glm::normalize(
     glm::cross(camera.forward, camera.up)
   );
-
-  //
-  // Initialize the light source.
-  //
-
-  light_source = glm::vec3(1.2f, 1.0f, 2.0f);
 
   //
   // Initialize the object position.

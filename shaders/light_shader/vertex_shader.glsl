@@ -5,11 +5,19 @@ layout (location = 0) in vec3 pos;
 // but are still defined since our model contains them.
 layout (location = 1) in vec3 col;
 layout (location = 2) in vec2 tex;
+// Normal vector used for diffuse lighting calculation
+layout (location = 3) in vec3 nrm;
+
+out vec3 normal;
+// World space location of the fragment. Needed to compute diffuse lighting.
+out vec3 frag_pos;
 
 uniform mat4 model;
 uniform mat4 view;
 uniform mat4 proj;
 
 void main() {
- gl_Position = proj * view * model * vec4(pos, 1.0);
+  gl_Position = proj * view * model * vec4(pos, 1.0);
+  frag_pos = vec3(model * vec4(pos, 1.0));
+  normal = nrm;
 }

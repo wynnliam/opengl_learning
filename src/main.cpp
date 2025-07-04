@@ -438,6 +438,12 @@ int main() {
       glm::value_ptr(mat_model)
     );
 
+    glUniform3fv(
+      glGetUniformLocation(shader.id, "view_pos"),
+      1,
+      glm::value_ptr(camera.pos)
+    );
+
     glBindVertexArray(vao);
     glDrawElements(GL_TRIANGLES, 36, GL_UNSIGNED_INT, 0);
 

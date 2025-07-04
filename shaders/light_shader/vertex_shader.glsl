@@ -19,5 +19,6 @@ uniform mat4 proj;
 void main() {
   gl_Position = proj * view * model * vec4(pos, 1.0);
   frag_pos = vec3(model * vec4(pos, 1.0));
-  normal = nrm;
+  // Inversion is very costly, and should be done on CPU probably.
+  normal = mat3(transpose(inverse(model))) * nrm;
 }

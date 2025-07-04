@@ -332,3 +332,17 @@ Nothing to add here, we basically set up a test-bench scene to work on
   * This is a vector that is perpendicular to the surface, and the angle between
     it and the direction of the light source is trivial to compute with a dot
     product
+
+### One Last Thing
+* We pass normal vector from vert to frag
+* Should we deal with world space on those?
+* Yes, but not as clean as just multiplying by model matrix.
+* Normal is direction vector, so we need to remove translation part
+* If model matrix does non-uniform scale, we're gonna have a problem.
+* Solution to all this: define a normal matrix
+
+### Specular Lighting
+* Depends on user position too.
+* Tbh this vector stuff I would probably understand if I bothered to
+  take the time to digest it, but I want to get on with writing the
+  code.

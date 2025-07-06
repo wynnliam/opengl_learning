@@ -346,3 +346,11 @@ Nothing to add here, we basically set up a test-bench scene to work on
 * Tbh this vector stuff I would probably understand if I bothered to
   take the time to digest it, but I want to get on with writing the
   code.
+
+## Chapter 3: Materials
+
+## Chapter 4: Lighting Maps
+
+## Chapter 5: Light Casters
+
+## Chapter 6: Multiple Lights

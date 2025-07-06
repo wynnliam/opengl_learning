@@ -5,16 +5,28 @@ in vec3 frag_pos;
 
 out vec4 frag_color;
 
-uniform vec3 object_color;
-uniform vec3 light_color;
-uniform vec3 light_pos;
+struct material {
+  vec3 ambient;
+  vec3 diffuse;
+  vec3 specular;
+  float shininess;
+};
+
+struct light {
+  vec3 pos;
+  // Light's respective intensity values.
+  vec3 ambient;
+  vec3 diffuse;
+  vec3 specular;
+};
+
+uniform material obj_material;
+uniform light the_light;
+
 // An optimization: specify the view pos in view space. It makes the
 // calculations a little less intuitive. But the tradeoff: you dont
 // need this since the view_pos becomes (0, 0, 0).
 uniform vec3 view_pos;
-
-float ambient_strength = 0.3;
-float specular_strength = 0.5;
 
 void main() {
   vec3 ambient;
@@ -32,7 +44,7 @@ void main() {
   // Calculate the ambient lighting.
   //
 
-  ambient = ambient_strength * light_color;
+  ambient = obj_material.ambient * the_light.ambient;
 
   //
   // Calculate the diffuse lighting.
@@ -40,9 +52,9 @@ void main() {
 
   // Yucky names...
   n_norm = normalize(normal);
-  light_dir = normalize(light_pos - frag_pos);
+  light_dir = normalize(the_light.pos - frag_pos);
   diff_amt = max(dot(n_norm, light_dir), 0.0);
-  diffuse = diff_amt * light_color;
+  diffuse = (diff_amt * obj_material.diffuse) * the_light.diffuse;
 
   //
   // Calculate the specular lighting.
@@ -50,9 +62,9 @@ void main() {
 
   view_dir = normalize(view_pos - frag_pos);
   reflect_dir = reflect(-light_dir, n_norm);
-  spec_amt = pow(max(dot(view_dir, reflect_dir), 0.0), 32);
-  specular = specular_strength * spec_amt * light_color;
+  spec_amt = pow(max(dot(view_dir, reflect_dir), 0.0), obj_material.shininess);
+  specular = (spec_amt * obj_material.specular) * the_light.specular;
 
-  result = (ambient + diffuse + specular) * object_color;
+  result = ambient + diffuse + specular;
   frag_color = vec4(result, 1.0);
 }

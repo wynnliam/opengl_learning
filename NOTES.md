@@ -348,6 +348,11 @@ Nothing to add here, we basically set up a test-bench scene to work on
   code.
 
 ## Chapter 3: Materials
+Not much to add - but introduces how to use structs in shaders kinda.
+
+### Light Properties
+Changing everything to vectors made object way too bright.
+Lights have a force to them, represented as a vec3.
 
 ## Chapter 4: Lighting Maps
 

@@ -45,16 +45,21 @@ void glm_demo();
 int main() {
   float curr_time;
   unsigned int ebo;
+  glm::vec3 light_ambient;
   glm::vec3 light_color;
-  bool loaded_shader_program;
+  glm::vec3 light_diffuse;
   glm::vec3 light_source;
   shaderdef light_source_shader;
+  glm::vec3 light_specular;
+  bool loaded_shader_program;
   glm::mat4 mat_model;
   glm::mat4 mat_proj;
   glm::mat4 mat_view;
   int num_supported_vert_attribs;
-  glm::vec3 object_color;
+  glm::vec3 object_ambient;
+  glm::vec3 object_diffuse;
   glm::vec3 object_position;
+  glm::vec3 object_specular;
   int result;
   unsigned int vao;
   unsigned int vbo;
@@ -179,22 +184,59 @@ int main() {
   // Note we probably want to set these in the loop. Realistically you wouldm
   // but our goal here isn't to make the most efficient rendering engine. It
   // is to learn OpenGL.
-  object_color = glm::vec3(0.75f, 0.24f, 0.16f);
+
+  // Set the material ambient, diffuse, specular colors; as well as shininess
+  object_ambient = glm::vec3(1.0f, 0.5f, 0.31f);
   glUniform3fv(
-    glGetUniformLocation(shader.id, "object_color"),
+    glGetUniformLocation(shader.id, "obj_material.ambient"),
     1,
-    glm::value_ptr(object_color)
+    glm::value_ptr(object_ambient)
   );
 
+  object_diffuse = glm::vec3(1.0f, 0.5f, 0.31f);
   glUniform3fv(
-    glGetUniformLocation(shader.id, "light_color"),
+    glGetUniformLocation(shader.id, "obj_material.diffuse"),
     1,
-    glm::value_ptr(light_color)
+    glm::value_ptr(object_diffuse)
+  );
+  
+  object_specular = glm::vec3(0.5f, 0.5f, 0.5f);
+  glUniform3fv(
+    glGetUniformLocation(shader.id, "obj_material.specular"),
+    1,
+    glm::value_ptr(object_specular)
+  );
+
+  glUniform1f(
+    glGetUniformLocation(shader.id, "obj_material.shininess"),
+    32.0f
+  );
+
+  // Pass in the light source color and position
+  light_ambient = glm::vec3(0.2f, 0.2f, 0.2f);
+  glUniform3fv(
+    glGetUniformLocation(shader.id, "the_light.ambient"),
+    1,
+    glm::value_ptr(light_ambient)
+  );
+
+  light_diffuse = glm::vec3(0.5f, 0.5f, 0.5f);
+  glUniform3fv(
+    glGetUniformLocation(shader.id, "the_light.diffuse"),
+    1,
+    glm::value_ptr(light_diffuse)
+  );
+
+  light_specular = glm::vec3(1.0f, 1.0f, 1.0f);
+  glUniform3fv(
+    glGetUniformLocation(shader.id, "the_light.specular"),
+    1,
+    glm::value_ptr(light_specular)
   );
 
   light_source = glm::vec3(1.2f, 1.0f, 2.0f);
   glUniform3fv(
-    glGetUniformLocation(shader.id, "light_pos"),
+    glGetUniformLocation(shader.id, "the_light.pos"),
     1,
     glm::value_ptr(light_source)
   );

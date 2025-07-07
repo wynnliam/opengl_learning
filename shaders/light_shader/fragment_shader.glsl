@@ -2,13 +2,13 @@
 
 in vec3 normal;
 in vec3 frag_pos;
+in vec2 tex_coords;
 
 out vec4 frag_color;
 
 struct material {
-  vec3 ambient;
-  vec3 diffuse;
-  vec3 specular;
+  sampler2D diffuse;
+  sampler2D specular;
   float shininess;
 };
 
@@ -44,7 +44,7 @@ void main() {
   // Calculate the ambient lighting.
   //
 
-  ambient = obj_material.ambient * the_light.ambient;
+  ambient = vec3(texture(obj_material.diffuse, tex_coords)) * the_light.ambient;
 
   //
   // Calculate the diffuse lighting.
@@ -54,7 +54,7 @@ void main() {
   n_norm = normalize(normal);
   light_dir = normalize(the_light.pos - frag_pos);
   diff_amt = max(dot(n_norm, light_dir), 0.0);
-  diffuse = (diff_amt * obj_material.diffuse) * the_light.diffuse;
+  diffuse = diff_amt * vec3(texture(obj_material.diffuse, tex_coords)) * the_light.diffuse;
 
   //
   // Calculate the specular lighting.
@@ -63,7 +63,7 @@ void main() {
   view_dir = normalize(view_pos - frag_pos);
   reflect_dir = reflect(-light_dir, n_norm);
   spec_amt = pow(max(dot(view_dir, reflect_dir), 0.0), obj_material.shininess);
-  specular = (spec_amt * obj_material.specular) * the_light.specular;
+  specular = spec_amt * vec3(texture(obj_material.specular, tex_coords)) * the_light.specular;
 
   result = ambient + diffuse + specular;
   frag_color = vec4(result, 1.0);

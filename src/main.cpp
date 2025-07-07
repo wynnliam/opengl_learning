@@ -1,6 +1,7 @@
 #include "cube.h"
 #include "stdafx.h"
 #include "shaderdef.h"
+#include "texturedef.h"
 
 #include <cmath>
 #include <iostream>
@@ -56,15 +57,14 @@ int main() {
   glm::mat4 mat_proj;
   glm::mat4 mat_view;
   int num_supported_vert_attribs;
-  glm::vec3 object_ambient;
-  glm::vec3 object_diffuse;
   glm::vec3 object_position;
-  glm::vec3 object_specular;
   int result;
   unsigned int vao;
   unsigned int vbo;
   const float radius = 10.0f;
   shaderdef shader;
+  texturedef tex;
+  texturedef spec_tex;
   GLFWwindow* window;
 
   glm_demo();
@@ -141,6 +141,20 @@ int main() {
   cout << "max num vertex attributes: " << num_supported_vert_attribs << endl;
 
   //
+  // Load the texture
+  //
+
+  if (!load_texture("./container.png", tex)) {
+    cout << "failed to load texture" << endl;
+    return -1;
+  }
+
+  if (!load_texture("./container_specular.png", spec_tex)) {
+    cout << "failed to load specular texture" << endl;
+    return -1;
+  }
+
+  //
   // Load the light source shader program
   //
 
@@ -185,26 +199,15 @@ int main() {
   // but our goal here isn't to make the most efficient rendering engine. It
   // is to learn OpenGL.
 
-  // Set the material ambient, diffuse, specular colors; as well as shininess
-  object_ambient = glm::vec3(1.0f, 0.5f, 0.31f);
-  glUniform3fv(
-    glGetUniformLocation(shader.id, "obj_material.ambient"),
-    1,
-    glm::value_ptr(object_ambient)
+  // Set the material diffuse, specular, and shininess
+  glUniform1i(
+    glGetUniformLocation(shader.id, "obj_material.diffuse"),
+    0
   );
 
-  object_diffuse = glm::vec3(1.0f, 0.5f, 0.31f);
-  glUniform3fv(
-    glGetUniformLocation(shader.id, "obj_material.diffuse"),
-    1,
-    glm::value_ptr(object_diffuse)
-  );
-  
-  object_specular = glm::vec3(0.5f, 0.5f, 0.5f);
-  glUniform3fv(
+  glUniform1i(
     glGetUniformLocation(shader.id, "obj_material.specular"),
-    1,
-    glm::value_ptr(object_specular)
+    1
   );
 
   glUniform1f(
@@ -386,6 +389,7 @@ int main() {
   // attribute in the shader at location 0. I do not know why OpenGL disables
   // attributes
   glEnableVertexAttribArray(0);
+  glEnableVertexAttribArray(2);
   glEnableVertexAttribArray(3);
 
   // You an unbind the array buffer, but not the element buffer. You can only
@@ -514,6 +518,12 @@ int main() {
       GL_FALSE,
       glm::value_ptr(mat_model)
     );
+
+    glActiveTexture(GL_TEXTURE0);
+    glBindTexture(GL_TEXTURE_2D, tex.id);
+
+    glActiveTexture(GL_TEXTURE1);
+    glBindTexture(GL_TEXTURE_2D, spec_tex.id);
 
     glBindVertexArray(vao);
     glDrawElements(GL_TRIANGLES, 36, GL_UNSIGNED_INT, 0);

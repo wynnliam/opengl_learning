@@ -11,6 +11,7 @@ layout (location = 3) in vec3 nrm;
 out vec3 normal;
 // World space location of the fragment. Needed to compute diffuse lighting.
 out vec3 frag_pos;
+out vec2 tex_coords;
 
 uniform mat4 model;
 uniform mat4 view;
@@ -21,4 +22,5 @@ void main() {
   frag_pos = vec3(model * vec4(pos, 1.0));
   // Inversion is very costly, and should be done on CPU probably.
   normal = mat3(transpose(inverse(model))) * nrm;
+  tex_coords = tex;
 }

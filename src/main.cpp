@@ -204,7 +204,7 @@ int main() {
 
   loaded_shader_program = load_shader_program(
     "./shaders/light_shader/vertex_shader.glsl",
-    "./shaders/light_shader/fragment_shader_point.glsl",
+    "./shaders/light_shader/fragment_shader_spotlight.glsl",
     shader
   );
 
@@ -262,12 +262,6 @@ int main() {
   light_point_constant = 1.0f;
   light_point_linear = 0.09f;
   light_point_quadratic = 0.032f;
-
-  glUniform3fv(
-    glGetUniformLocation(shader.id, "the_light.pos"),
-    1,
-    glm::value_ptr(light_source)
-  );
 
   glUniform1f(
     glGetUniformLocation(shader.id, "the_light.constant"),
@@ -515,6 +509,29 @@ int main() {
       glm::value_ptr(camera.pos)
     );
 
+    // The flashlight
+    glUniform3fv(
+      glGetUniformLocation(shader.id, "the_light.pos"),
+      1,
+      glm::value_ptr(camera.pos)
+    );
+
+    glUniform3fv(
+      glGetUniformLocation(shader.id, "the_light.dir"),
+      1,
+      glm::value_ptr(camera.forward)
+    );
+
+    glUniform1f(
+      glGetUniformLocation(shader.id, "the_light.cutoff"),
+      glm::cos(glm::radians(12.5f))
+    );
+
+    glUniform1f(
+      glGetUniformLocation(shader.id, "the_light.outer_cutoff"),
+      glm::cos(glm::radians(17.5f))
+    );
+
     for (i = 0; i < 10; i++) {
       mat_model = glm::mat4(1.0f);
       mat_model = glm::translate(mat_model, cube_positions[i]);
@@ -536,7 +553,7 @@ int main() {
     }
 
     // Now draw the light source.
-    glUseProgram(light_source_shader.id);
+    /*glUseProgram(light_source_shader.id);
     glUniformMatrix4fv(
       glGetUniformLocation(shader.id, "view"),
       1,
@@ -562,7 +579,7 @@ int main() {
     );
 
     glBindVertexArray(vao);
-    glDrawElements(GL_TRIANGLES, 36, GL_UNSIGNED_INT, 0);
+    glDrawElements(GL_TRIANGLES, 36, GL_UNSIGNED_INT, 0);*/
 
     // This swaps the color buffer. Having done Vulkan, it's crazy how much
     // work OpenGL/GLFW do for us here. In our case, we do simple double

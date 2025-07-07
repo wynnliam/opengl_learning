@@ -384,5 +384,11 @@ actual images.
 * `K_q` is a quadratic term - quadradtic decrease
 
 ### Spotlight
+* Only shoots light in a specific direction, not all directions
+* Has four things:
+1. `light_dir`: vector from fragment to the light source
+2. `spot_dir`: direction spotlight is aiming
+3. `phi`: cutoff angle that specifies the spotlight's radius. Outside of this, nothing is lit.
+4. `theta`: angle between `light_dir` and `spot_dir` vectors.
 
 ## Chapter 6: Multiple Lights

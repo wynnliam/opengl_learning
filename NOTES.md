@@ -360,5 +360,16 @@ We introduce diffuse and specular maps in this next set up, which are
 actual images.
 
 ## Chapter 5: Light Casters
+* Different light types
+* Between this an the next chapter, you probably could recreate HL2 haha
+
+### Directional Light
+* When a light source is far away, the rays are basically parallel in hitting
+  objects, regardless of their position
+* Something like the sun
+
+### Point Lights
+
+### Spotlight
 
 ## Chapter 6: Multiple Lights

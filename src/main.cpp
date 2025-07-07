@@ -26,6 +26,19 @@ float cam_pitch = 0.0f;
 bool first_mouse = true;
 float fov = 45.0f;
 
+glm::vec3 cube_positions[] = {
+  glm::vec3( 0.0f,  0.0f,  0.0f),
+  glm::vec3( 2.0f,  5.0f, -15.0f),
+  glm::vec3(-1.5f, -2.2f, -2.5f),
+  glm::vec3(-3.8f, -2.0f, -12.3f),
+  glm::vec3( 2.4f, -0.4f, -3.5f),
+  glm::vec3(-1.7f,  3.0f, -7.5f),
+  glm::vec3( 1.3f, -2.0f, -2.5f),
+  glm::vec3( 1.5f,  2.0f, -2.5f),
+  glm::vec3( 1.5f,  0.2f, -1.5f),
+  glm::vec3(-1.3f,  1.0f, -1.5f)
+};
+
 // When the user resizes the window, we invoke this callback to reset the
 // viewport.
 void framebuffer_size_callback(
@@ -46,8 +59,12 @@ void glm_demo();
 int main() {
   float curr_time;
   unsigned int ebo;
+  unsigned int i;
+  // TODO: Clean up light vars. We're experimenting with different light types
+  // for the moment.
   glm::vec3 light_ambient;
   glm::vec3 light_color;
+  glm::vec3 light_dir;
   glm::vec3 light_diffuse;
   glm::vec3 light_source;
   shaderdef light_source_shader;
@@ -184,7 +201,7 @@ int main() {
 
   loaded_shader_program = load_shader_program(
     "./shaders/light_shader/vertex_shader.glsl",
-    "./shaders/light_shader/fragment_shader.glsl",
+    "./shaders/light_shader/fragment_shader_directional.glsl",
     shader
   );
 
@@ -238,10 +255,11 @@ int main() {
   );
 
   light_source = glm::vec3(1.2f, 1.0f, 2.0f);
+  light_dir = glm::vec3(-0.2f, -1.0f, -0.3f);
   glUniform3fv(
-    glGetUniformLocation(shader.id, "the_light.pos"),
+    glGetUniformLocation(shader.id, "the_light.direction"),
     1,
-    glm::value_ptr(light_source)
+    glm::value_ptr(light_dir)
   );
 
   //
@@ -413,12 +431,6 @@ int main() {
   );
 
   //
-  // Initialize the object position.
-  //
-
-  object_position = glm::vec3(0.0f, 0.0f, 0.0f);
-
-  //
   // At this point, we can start the render loop.
   //
 
@@ -475,23 +487,31 @@ int main() {
       glm::value_ptr(mat_proj)
     );
 
-    mat_model = glm::mat4(1.0f);
-    mat_model = glm::translate(mat_model, object_position);
-    glUniformMatrix4fv(
-      glGetUniformLocation(shader.id, "model"),
-      1,
-      GL_FALSE,
-      glm::value_ptr(mat_model)
-    );
-
     glUniform3fv(
       glGetUniformLocation(shader.id, "view_pos"),
       1,
       glm::value_ptr(camera.pos)
     );
 
-    glBindVertexArray(vao);
-    glDrawElements(GL_TRIANGLES, 36, GL_UNSIGNED_INT, 0);
+    for (i = 0; i < 10; i++) {
+      mat_model = glm::mat4(1.0f);
+      mat_model = glm::translate(mat_model, cube_positions[i]);
+      glUniformMatrix4fv(
+        glGetUniformLocation(shader.id, "model"),
+        1,
+        GL_FALSE,
+        glm::value_ptr(mat_model)
+      );
+
+      glActiveTexture(GL_TEXTURE0);
+      glBindTexture(GL_TEXTURE_2D, tex.id);
+
+      glActiveTexture(GL_TEXTURE1);
+      glBindTexture(GL_TEXTURE_2D, spec_tex.id);
+
+      glBindVertexArray(vao);
+      glDrawElements(GL_TRIANGLES, 36, GL_UNSIGNED_INT, 0);
+    }
 
     // Now draw the light source.
     glUseProgram(light_source_shader.id);
@@ -518,12 +538,6 @@ int main() {
       GL_FALSE,
       glm::value_ptr(mat_model)
     );
-
-    glActiveTexture(GL_TEXTURE0);
-    glBindTexture(GL_TEXTURE_2D, tex.id);
-
-    glActiveTexture(GL_TEXTURE1);
-    glBindTexture(GL_TEXTURE_2D, spec_tex.id);
 
     glBindVertexArray(vao);
     glDrawElements(GL_TRIANGLES, 36, GL_UNSIGNED_INT, 0);

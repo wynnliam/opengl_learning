@@ -69,6 +69,9 @@ int main() {
   glm::vec3 light_source;
   shaderdef light_source_shader;
   glm::vec3 light_specular;
+  float light_point_constant;
+  float light_point_linear;
+  float light_point_quadratic;
   bool loaded_shader_program;
   glm::mat4 mat_model;
   glm::mat4 mat_proj;
@@ -201,7 +204,7 @@ int main() {
 
   loaded_shader_program = load_shader_program(
     "./shaders/light_shader/vertex_shader.glsl",
-    "./shaders/light_shader/fragment_shader_directional.glsl",
+    "./shaders/light_shader/fragment_shader_point.glsl",
     shader
   );
 
@@ -256,10 +259,29 @@ int main() {
 
   light_source = glm::vec3(1.2f, 1.0f, 2.0f);
   light_dir = glm::vec3(-0.2f, -1.0f, -0.3f);
+  light_point_constant = 1.0f;
+  light_point_linear = 0.09f;
+  light_point_quadratic = 0.032f;
+
   glUniform3fv(
-    glGetUniformLocation(shader.id, "the_light.direction"),
+    glGetUniformLocation(shader.id, "the_light.pos"),
     1,
-    glm::value_ptr(light_dir)
+    glm::value_ptr(light_source)
+  );
+
+  glUniform1f(
+    glGetUniformLocation(shader.id, "the_light.constant"),
+    light_point_constant
+  );
+
+  glUniform1f(
+    glGetUniformLocation(shader.id, "the_light.linear"),
+    light_point_linear
+  );
+
+  glUniform1f(
+    glGetUniformLocation(shader.id, "the_light.quadratic"),
+    light_point_quadratic
   );
 
   //

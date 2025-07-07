@@ -369,6 +369,19 @@ actual images.
 * Something like the sun
 
 ### Point Lights
+* A light with a position
+* Fade with distance
+* Essentially what we had minus the "fade with distance" part
+
+#### Attenuation
+* Having instensity fall off quick with distance
+
+`F_att = 1.0 / (K_c + K_l * d + K_q * (d^2))`
+
+* `d` is distance from fragment to light source
+* `K_c` is a constant - usuall 1 to make sure denom never gets smaller than 1
+* `K_l` is a linear term - reduces intensity in linear fashion
+* `K_q` is a quadratic term - quadradtic decrease
 
 ### Spotlight
 

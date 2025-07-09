@@ -391,4 +391,98 @@ actual images.
 3. `phi`: cutoff angle that specifies the spotlight's radius. Outside of this, nothing is lit.
 4. `theta`: angle between `light_dir` and `spot_dir` vectors.
 
-## Chapter 6: Multiple Lights
+
+# Part 3: Advanced OpenGL
+
+## Chapter 1: Depth Testing
+* Depth buffer and Depth Values
+  * What is a depth value, and how does OpenGL actually use them to check if
+    one fragment is in front of another?
+
+* Just like the color buffer, the depth buffer stores per-fragment information.
+  * Same width/height as color buffer
+  * Automatically created by windowing system
+  * Stores depth values of 16, 24, or 32 bit floats
+    * Usually it is 24-bit floats
+
+* When depth-testing is enabled, OpenGL tests depth value of a fragment against
+  content of the depth buffer.
+  * If the test passes: fragment is rendered and depth buffer is updated with
+    new depth value
+  * If test fails: fragment is discared
+
+* Depth testing done in screen space *after* fragment shader is run
+  * Aside: also done after stencil test, but more on that next chapter.
+  * Screen space coordinate related directly to viewport as defined by
+    `glViewport`
+    * Accessed via the `gl_FragCoord` variable.
+      * X and Y are the screen-space coordinates, while Z is the depth value
+      * So Z is what gets compared to the depth buffer's content.
+
+* Aside on Early Depth Testing
+  * Most modern GPUs support *early depth testing*
+  * Depth test ran before fragment shader is ran.
+  * If a fragment is clearly going to be behind another object, we can
+    discard and save on computations
+  * If a fragment shader writes to the depth buffer, we cannot do
+    early depth testing
+  * But if not, then its usually a good idea to forego the fragment shader
+    since it is so expensive.
+
+* To enable depth testing (disabled by default), use `glEnable(GL_DEPTH_TEST)`.
+* Then, just like color buffer, need to clear depth buffer bit:
+  `glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT)`
+
+* There are scenarios where you want to read from depth buffer, but not write
+  to it. To disable writing/updating depth buffer while still using it, you
+  do `glDepthMask(GL_FALSE)`
+  * Note, this only has an effect if depth-testing is enabled.
+
+### Depth Test Function
+* OpenGL lets us modify the actual depth comparison operator. We do this
+  with `glDepthFunc(GL_LESS)`
+* List of operators include:
+  * `GL_ALWAYS`: Depth test always passes
+  * `GL_NEVER`: Depth test never passes
+  * `GL_LESS`: Passes if fragments depth value is less than the stored depth
+    value
+  * `GL_EQUAL`: Passes if fragment's depth value is equal to the stored depth
+    value
+  * `GL_LEQUAL`: Fragment depth less than or equal to stored depth
+  * `GL_GREATER`: Fragment depth strictly greather than stored depth
+  * `GL_NOTEQUAL`: Fragment depth not equal to stored depth
+  * `GL_GEQUAL`: Fragment depth greather than or equal to stored depth.
+
+* I did a test with `GL_ALWAYS` and essentially the fragments on top are the
+  last ones rendered in the frame
+
+### Depth Value Precision
+* The depth buffer contains depth values between 0.0 and 1.0
+* Depth buffer compares its contents with the depth values (or z-values) of all
+  objects in the scene as seen from the viewer.
+* These z-values in view space can be any value between the projection
+  frustum's near and far planes.
+* So how do we transform the z-values from view space to screen space?
+
+* One option: linear transform
+  * `F_depth = (z - near) / (far - near)`
+* In practice this isn't used because of projection properties
+  * Unspecified what these are exactly, but I guess it's a problem.
+
+* Instead, we use a non-linear depth equation
+  * Proportional to `1 / z`
+  * Enormous precision when z is small, and much less when z is far away.
+  * I think basically we take into acount: at far away, depth precision does
+    not matter
+* `F_depth = ((1/z) - (1/near)) / ((1 / far) - (1 / near))`
+
+## Chapter 2: Stencil Testing
+## Chapter 3: Blending
+## Chapter 4: Face Culling
+## Chapter 5: Framebuffers
+## Chapter 6: Cubemaps
+## Chapter 7: Advanced Data
+## Chapter 8: Advanced GLSL
+## Chapter 9: Geometry Shader
+## Chapter 10: Instancing
+## Chapter 11: Anti-Aliasing

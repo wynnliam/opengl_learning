@@ -187,7 +187,7 @@ int main() {
 
   loaded_shader_program = load_shader_program(
     "./shaders/light_shader/vertex_shader.glsl",
-    "./shaders/light_shader/light_source.glsl",
+    "./shaders/depth_shader/fragment_shader_linear.glsl",
     light_source_shader
   );
 
@@ -205,7 +205,7 @@ int main() {
 
   loaded_shader_program = load_shader_program(
     "./shaders/light_shader/vertex_shader.glsl",
-    "./shaders/light_shader/fragment_shader_total.glsl",
+    "./shaders/depth_shader/fragment_shader_linear.glsl",
     shader
   );
 

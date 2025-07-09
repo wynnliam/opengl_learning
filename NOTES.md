@@ -476,6 +476,21 @@ actual images.
     not matter
 * `F_depth = ((1/z) - (1/near)) / ((1 / far) - (1 / near))`
 
+### Z-Fighting
+* I don't need a shader to demonstrate what this is. I had it in cubit a few times.
+* Why does this happen though?
+  * Basically when two triangles are so closely aligned that the depth buffer
+    does not have enough precision to figure out which one is in front of th
+    other.
+  * As a result they switch who is in front constantly
+  * It lookes like they are fighting for the closest position
+* This will particularly appear when objects are far away
+
+#### Prevent Z-Fighting
+* Basically dont have them too close
+* Set near plane as far as possible
+* Higher-precision depth buffer
+
 ## Chapter 2: Stencil Testing
 ## Chapter 3: Blending
 ## Chapter 4: Face Culling

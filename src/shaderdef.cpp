@@ -176,3 +176,66 @@ int link_shader_program(
 
   return shader_program;
 }
+
+void set_shader_vec3(
+  const unsigned int program_id,
+  const char* uniform_id,
+  const float x,
+  const float y,
+  const float z
+) {
+  glm::vec3 val(x, y, z);
+
+  glUniform3fv(
+    glGetUniformLocation(program_id, uniform_id),
+    1,
+    glm::value_ptr(val)
+  );
+}
+
+void set_shader_vec3(
+  const unsigned int program_id,
+  const char* uniform_id,
+  const glm::vec3& val
+) {
+  glUniform3fv(
+    glGetUniformLocation(program_id, uniform_id),
+    1,
+    glm::value_ptr(val)
+  );
+}
+
+void set_shader_float(
+  const unsigned int program_id,
+  const char* uniform_id,
+  const float val
+) {
+  glUniform1f(
+    glGetUniformLocation(program_id, uniform_id),
+    val
+  );
+}
+
+void set_shader_uint(
+  const unsigned int program_id,
+  const char* uniform_id,
+  const unsigned int val
+) {
+  glUniform1i(
+    glGetUniformLocation(program_id, uniform_id),
+    val
+  );
+}
+
+void set_shader_mat4(
+  const unsigned int program_id,
+  const char* uniform_id,
+  const glm::mat4& val
+) {
+  glUniformMatrix4fv(
+    glGetUniformLocation(program_id, uniform_id),
+    1,
+    GL_FALSE,
+    glm::value_ptr(val)
+  );
+}

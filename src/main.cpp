@@ -40,27 +40,11 @@ glm::vec3 cube_positions[] = {
 };
 
 glm::vec3 point_light_positions[] = {
-	glm::vec3( 0.7f,  0.2f,  2.0f),
-	glm::vec3( 2.3f, -3.3f, -4.0f),
-	glm::vec3(-4.0f,  2.0f, -12.0f),
-	glm::vec3( 0.0f,  0.0f, -3.0f)
+  glm::vec3(0.7f, 0.2f, 2.0f),
+  glm::vec3(2.3f, -3.3f, 4.0f),
+  glm::vec3(-4.0f, -2.0f, -12.0f),
+  glm::vec3(0.0f, 0.0f, -3.0f),
 };
-
-glm::vec3 dir_light_direction = glm::vec3(-0.2f, -1.0f, -0.3f);
-glm::vec3 dir_light_ambient = glm::vec3(0.05f, 0.05f, 0.05f);
-glm::vec3 dir_light_diffuse = glm::vec3(0.4f, 0.4f, 0.4f);
-glm::vec3 dir_light_specular = glm::vec3(0.5f, 0.5f, 0.5f);
-
-glm::vec3 point_light_ambient = glm::vec3(0.05f, 0.05f, 0.05f);
-glm::vec3 point_light_diffuse = glm::vec3(0.8f, 0.8f, 0.8f);
-glm::vec3 point_light_specular = glm::vec3(1.0f, 1.0f, 1.0f);
-const float point_light_constant = 1.0f;
-const float point_light_linear = 0.09f;
-const float point_light_quadratic = 0.032f;
-
-glm::vec3 flashlight_ambient = glm::vec3(0.0f, 0.0f, 0.0f);
-glm::vec3 flashlight_diffuse = glm::vec3(1.0f, 1.0f, 1.0f);
-glm::vec3 flashlight_specular = glm::vec3(1.0f, 1.0f, 1.0f);
 
 // When the user resizes the window, we invoke this callback to reset the
 // viewport.
@@ -213,13 +197,7 @@ int main() {
   }
 
   glUseProgram(light_source_shader.id);
-
-  light_color = glm::vec3(1.0f, 1.0f, 1.0f);
-  glUniform3fv(
-    glGetUniformLocation(light_source_shader.id, "light_color"),
-    1,
-    glm::value_ptr(light_color)
-  );
+  set_shader_vec3(light_source_shader.id, "light_color", 1.0f, 1.0f, 0.0f);
 
   //
   // Load the shader program.
@@ -238,245 +216,51 @@ int main() {
 
   glUseProgram(shader.id);
 
-  glUniform3fv(
-    glGetUniformLocation(shader.id, "dir_light.direction"),
-    1,
-    glm::value_ptr(dir_light_direction)
-  );
-  glUniform3fv(
-    glGetUniformLocation(shader.id, "dir_light.ambient"),
-    1,
-    glm::value_ptr(dir_light_ambient)
-  );
-  glUniform3fv(
-    glGetUniformLocation(shader.id, "dir_light.diffuse"),
-    1,
-    glm::value_ptr(dir_light_diffuse)
-  );
-  glUniform3fv(
-    glGetUniformLocation(shader.id, "dir_light.specular"),
-    1,
-    glm::value_ptr(dir_light_specular)
-  );
+  set_shader_vec3(shader.id, "dir_light.direction", -0.2f, -1.0f, -0.3f);
+  set_shader_vec3(shader.id, "dir_light.ambient", 0.05f, 0.05f, 0.05f);
+  set_shader_vec3(shader.id, "dir_light.diffuse", 0.4f, 0.4f, 0.4f);
+  set_shader_vec3(shader.id, "dir_light.specular", 0.5f, 0.5f, 0.5f);
 
-  glUniform1f(
-    glGetUniformLocation(shader.id, "point_lights[0].constant"),
-    point_light_constant
-  );
+  set_shader_float(shader.id, "point_lights[0].constant", 1.0f);
+  set_shader_float(shader.id, "point_lights[0].linear", 0.09f);
+  set_shader_float(shader.id, "point_lights[0].quadratic", 0.032f);
+  set_shader_vec3(shader.id, "point_lights[0].pos", 0.7f, 0.2f, 2.0f);
+  set_shader_vec3(shader.id, "point_lights[0].ambient", 0.05f, 0.05f, 0.05f);
+  set_shader_vec3(shader.id, "point_lights[0].diffuse", 0.8f, 0.8f, 0.8f);
+  set_shader_vec3(shader.id, "point_lights[0].specular", 1.0f, 1.0f, 1.0f);
 
-  glUniform1f(
-    glGetUniformLocation(shader.id, "point_lights[0].linear"),
-    point_light_linear
-  );
+  set_shader_float(shader.id, "point_lights[1].constant", 1.0f);
+  set_shader_float(shader.id, "point_lights[1].linear", 0.09f);
+  set_shader_float(shader.id, "point_lights[1].quadratic", 0.032f);
+  set_shader_vec3(shader.id, "point_lights[1].pos", 2.3f, -3.3f, 4.0f);
+  set_shader_vec3(shader.id, "point_lights[1].ambient", 0.05f, 0.05f, 0.05f);
+  set_shader_vec3(shader.id, "point_lights[1].diffuse", 0.8f, 0.8f, 0.8f);
+  set_shader_vec3(shader.id, "point_lights[1].specular", 1.0f, 1.0f, 1.0f);
 
-  glUniform1f(
-    glGetUniformLocation(shader.id, "point_lights[0].quadratic"),
-    point_light_quadratic
-  );
+  set_shader_float(shader.id, "point_lights[2].constant", 1.0f);
+  set_shader_float(shader.id, "point_lights[2].linear", 0.09f);
+  set_shader_float(shader.id, "point_lights[2].quadratic", 0.032f);
+  set_shader_vec3(shader.id, "point_lights[2].pos", -4.0f, -2.0f, -12.0f);
+  set_shader_vec3(shader.id, "point_lights[2].ambient", 0.05f, 0.05f, 0.05f);
+  set_shader_vec3(shader.id, "point_lights[2].diffuse", 0.8f, 0.8f, 0.8f);
+  set_shader_vec3(shader.id, "point_lights[2].specular", 1.0f, 1.0f, 1.0f);
 
-  glUniform3fv(
-    glGetUniformLocation(shader.id, "point_lights[0].pos"),
-    1,
-    glm::value_ptr(point_light_positions[0])
-  );
-
-  glUniform3fv(
-    glGetUniformLocation(shader.id, "point_lights[0].ambient"),
-    1,
-    glm::value_ptr(point_light_ambient)
-  );
-
-  glUniform3fv(
-    glGetUniformLocation(shader.id, "point_lights[0].diffuse"),
-    1,
-    glm::value_ptr(point_light_diffuse)
-  );
-
-  glUniform3fv(
-    glGetUniformLocation(shader.id, "point_lights[0].specular"),
-    1,
-    glm::value_ptr(point_light_specular)
-  );
-
-  glUniform1f(
-    glGetUniformLocation(shader.id, "point_lights[1].constant"),
-    point_light_constant
-  );
-
-  glUniform1f(
-    glGetUniformLocation(shader.id, "point_lights[1].linear"),
-    point_light_linear
-  );
-
-  glUniform1f(
-    glGetUniformLocation(shader.id, "point_lights[1].quadratic"),
-    point_light_quadratic
-  );
-
-  glUniform3fv(
-    glGetUniformLocation(shader.id, "point_lights[1].pos"),
-    1,
-    glm::value_ptr(point_light_positions[1])
-  );
-
-  glUniform3fv(
-    glGetUniformLocation(shader.id, "point_lights[1].ambient"),
-    1,
-    glm::value_ptr(point_light_ambient)
-  );
-
-  glUniform3fv(
-    glGetUniformLocation(shader.id, "point_lights[1].diffuse"),
-    1,
-    glm::value_ptr(point_light_diffuse)
-  );
-
-  glUniform3fv(
-    glGetUniformLocation(shader.id, "point_lights[1].specular"),
-    1,
-    glm::value_ptr(point_light_specular)
-  );
-
-  glUniform1f(
-    glGetUniformLocation(shader.id, "point_lights[2].constant"),
-    point_light_constant
-  );
-
-  glUniform1f(
-    glGetUniformLocation(shader.id, "point_lights[2].linear"),
-    point_light_linear
-  );
-
-  glUniform1f(
-    glGetUniformLocation(shader.id, "point_lights[2].quadratic"),
-    point_light_quadratic
-  );
-
-  glUniform3fv(
-    glGetUniformLocation(shader.id, "point_lights[2].pos"),
-    1,
-    glm::value_ptr(point_light_positions[2])
-  );
-
-  glUniform3fv(
-    glGetUniformLocation(shader.id, "point_lights[2].ambient"),
-    1,
-    glm::value_ptr(point_light_ambient)
-  );
-
-  glUniform3fv(
-    glGetUniformLocation(shader.id, "point_lights[2].diffuse"),
-    1,
-    glm::value_ptr(point_light_diffuse)
-  );
-
-  glUniform3fv(
-    glGetUniformLocation(shader.id, "point_lights[2].specular"),
-    1,
-    glm::value_ptr(point_light_specular)
-  );
-
-  glUniform1f(
-    glGetUniformLocation(shader.id, "point_lights[3].constant"),
-    point_light_constant
-  );
-
-  glUniform1f(
-    glGetUniformLocation(shader.id, "point_lights[3].linear"),
-    point_light_linear
-  );
-
-  glUniform1f(
-    glGetUniformLocation(shader.id, "point_lights[3].quadratic"),
-    point_light_quadratic
-  );
-
-  glUniform3fv(
-    glGetUniformLocation(shader.id, "point_lights[3].pos"),
-    1,
-    glm::value_ptr(point_light_positions[3])
-  );
-
-  glUniform3fv(
-    glGetUniformLocation(shader.id, "point_lights[3].ambient"),
-    1,
-    glm::value_ptr(point_light_ambient)
-  );
-
-  glUniform3fv(
-    glGetUniformLocation(shader.id, "point_lights[3].diffuse"),
-    1,
-    glm::value_ptr(point_light_diffuse)
-  );
-
-  glUniform3fv(
-    glGetUniformLocation(shader.id, "point_lights[3].specular"),
-    1,
-    glm::value_ptr(point_light_specular)
-  );
+  set_shader_float(shader.id, "point_lights[3].constant", 1.0f);
+  set_shader_float(shader.id, "point_lights[3].linear", 0.09f);
+  set_shader_float(shader.id, "point_lights[3].quadratic", 0.032f);
+  set_shader_vec3(shader.id, "point_lights[3].pos", 0.0f, 0.0f, -3.0f);
+  set_shader_vec3(shader.id, "point_lights[3].ambient", 0.05f, 0.05f, 0.05f);
+  set_shader_vec3(shader.id, "point_lights[3].diffuse", 0.8f, 0.8f, 0.8f);
+  set_shader_vec3(shader.id, "point_lights[3].specular", 1.0f, 1.0f, 1.0f);
 
   // Note we probably want to set these in the loop. Realistically you wouldm
   // but our goal here isn't to make the most efficient rendering engine. It
   // is to learn OpenGL.
 
   // Set the material diffuse, specular, and shininess
-  glUniform1i(
-    glGetUniformLocation(shader.id, "obj_material.diffuse"),
-    0
-  );
-
-  glUniform1i(
-    glGetUniformLocation(shader.id, "obj_material.specular"),
-    1
-  );
-
-  glUniform1f(
-    glGetUniformLocation(shader.id, "obj_material.shininess"),
-    32.0f
-  );
-
-  // Pass in the light source color and position
-  light_ambient = glm::vec3(0.2f, 0.2f, 0.2f);
-  glUniform3fv(
-    glGetUniformLocation(shader.id, "the_light.ambient"),
-    1,
-    glm::value_ptr(light_ambient)
-  );
-
-  light_diffuse = glm::vec3(0.5f, 0.5f, 0.5f);
-  glUniform3fv(
-    glGetUniformLocation(shader.id, "the_light.diffuse"),
-    1,
-    glm::value_ptr(light_diffuse)
-  );
-
-  light_specular = glm::vec3(1.0f, 1.0f, 1.0f);
-  glUniform3fv(
-    glGetUniformLocation(shader.id, "the_light.specular"),
-    1,
-    glm::value_ptr(light_specular)
-  );
-
-  light_source = glm::vec3(1.2f, 1.0f, 2.0f);
-  light_dir = glm::vec3(-0.2f, -1.0f, -0.3f);
-  light_point_constant = 1.0f;
-  light_point_linear = 0.09f;
-  light_point_quadratic = 0.032f;
-
-  glUniform1f(
-    glGetUniformLocation(shader.id, "the_light.constant"),
-    light_point_constant
-  );
-
-  glUniform1f(
-    glGetUniformLocation(shader.id, "the_light.linear"),
-    light_point_linear
-  );
-
-  glUniform1f(
-    glGetUniformLocation(shader.id, "the_light.quadratic"),
-    light_point_quadratic
-  );
+  set_shader_uint(shader.id, "obj_material.diffuse", 0);
+  set_shader_uint(shader.id, "obj_material.specular", 1);
+  set_shader_float(shader.id, "obj_material.shininess", 32.0f);
 
   //
   // Set up our model, view, and projection matrices and add them to the
@@ -501,31 +285,11 @@ int main() {
     100.0f
   );
 
-  // Just like above, we set the uniform for matrices like so. Note that if you
-  // wanted to modify these in real time, you'd need to set this each tick.
-
-  glUniformMatrix4fv(
-    glGetUniformLocation(shader.id, "model"),
-    1,
-    GL_FALSE,
-    glm::value_ptr(mat_model)
-  );
-
-  // NOTE: I've decided to keep this here. But when we do our actual camera, we'd
-  // modify this each update.
-  glUniformMatrix4fv(
-    glGetUniformLocation(shader.id, "view"),
-    1,
-    GL_FALSE,
-    glm::value_ptr(mat_view)
-  );
-
-  glUniformMatrix4fv(
-    glGetUniformLocation(shader.id, "proj"),
-    1,
-    GL_FALSE,
-    glm::value_ptr(mat_proj)
-  );
+  // Note: I've decided to keep these here for now, but realistically all three
+  // of these would be set each update.
+  set_shader_mat4(shader.id, "model", mat_model);
+  set_shader_mat4(shader.id, "view", mat_view);
+  set_shader_mat4(shader.id, "proj", mat_proj);
 
   //
   // Create the triangle's VAO. When bound while doing below VBO work, the VBO
@@ -689,91 +453,26 @@ int main() {
     // Draw the object.
     glUseProgram(shader.id);
 
-    glUniformMatrix4fv(
-      glGetUniformLocation(shader.id, "view"),
-      1,
-      GL_FALSE,
-      glm::value_ptr(mat_view)
-    );
-
-    glUniformMatrix4fv(
-      glGetUniformLocation(shader.id, "proj"),
-      1,
-      GL_FALSE,
-      glm::value_ptr(mat_proj)
-    );
-
-    glUniform3fv(
-      glGetUniformLocation(shader.id, "view_pos"),
-      1,
-      glm::value_ptr(camera.pos)
-    );
+    set_shader_mat4(shader.id, "view", mat_view);
+    set_shader_mat4(shader.id, "proj", mat_proj);
+    set_shader_vec3(shader.id, "view_pos", camera.pos);
 
     // Flashlight.
-    glUniform3fv(
-      glGetUniformLocation(shader.id, "flashlight.pos"),
-      1,
-      glm::value_ptr(camera.pos)
-    );
-
-    glUniform3fv(
-      glGetUniformLocation(shader.id, "flashlight.dir"),
-      1,
-      glm::value_ptr(camera.forward)
-    );
-
-    glUniform3fv(
-      glGetUniformLocation(shader.id, "flashlight.ambient"),
-      1,
-      glm::value_ptr(flashlight_ambient)
-    );
-
-    glUniform3fv(
-      glGetUniformLocation(shader.id, "flashlight.diffuse"),
-      1,
-      glm::value_ptr(flashlight_diffuse)
-    );
-
-    glUniform3fv(
-      glGetUniformLocation(shader.id, "flashlight.specular"),
-      1,
-      glm::value_ptr(flashlight_specular)
-    );
-
-    glUniform1f(
-      glGetUniformLocation(shader.id, "flashlight.cutoff"),
-      glm::cos(glm::radians(12.5f))
-    );
-
-    glUniform1f(
-      glGetUniformLocation(shader.id, "flashlight.outer_cutoff"),
-      glm::cos(glm::radians(15.0f))
-    );
-
-    glUniform1f(
-      glGetUniformLocation(shader.id, "flashlight.constant"),
-      1.0f
-    );
-
-    glUniform1f(
-      glGetUniformLocation(shader.id, "flashlight.linear"),
-      0.09f
-    );
-
-    glUniform1f(
-      glGetUniformLocation(shader.id, "flashlight.quadratic"),
-      0.032f
-    );
+    set_shader_vec3(shader.id, "flashlight.pos", camera.pos);
+    set_shader_vec3(shader.id, "flashlight.dir", camera.forward);
+    set_shader_vec3(shader.id, "flashlight.ambient", 0.0f, 0.0f, 0.0f);
+    set_shader_vec3(shader.id, "flashlight.diffuse", 1.0f, 1.0f, 1.0f);
+    set_shader_vec3(shader.id, "flashlight.specular", 1.0f, 1.0f, 1.0f);
+    set_shader_float(shader.id, "flashlight.cutoff", glm::cos(glm::radians(12.5f)));
+    set_shader_float(shader.id, "flashlight.outer_cutoff", glm::cos(glm::radians(15.0f)));
+    set_shader_float(shader.id, "flashlight.constant", 1.0f);
+    set_shader_float(shader.id, "flashlight.linear", 0.09f);
+    set_shader_float(shader.id, "flashlight.quadratic", 0.032f);
 
     for (i = 0; i < 10; i++) {
       mat_model = glm::mat4(1.0f);
       mat_model = glm::translate(mat_model, cube_positions[i]);
-      glUniformMatrix4fv(
-        glGetUniformLocation(shader.id, "model"),
-        1,
-        GL_FALSE,
-        glm::value_ptr(mat_model)
-      );
+      set_shader_mat4(shader.id, "model", mat_model);
 
       glActiveTexture(GL_TEXTURE0);
       glBindTexture(GL_TEXTURE_2D, tex.id);
@@ -787,30 +486,14 @@ int main() {
 
     // Now draw the light source.
     glUseProgram(light_source_shader.id);
-    glUniformMatrix4fv(
-      glGetUniformLocation(light_source_shader.id, "view"),
-      1,
-      GL_FALSE,
-      glm::value_ptr(mat_view)
-    );
-
-    glUniformMatrix4fv(
-      glGetUniformLocation(light_source_shader.id, "proj"),
-      1,
-      GL_FALSE,
-      glm::value_ptr(mat_proj)
-    );
+    set_shader_mat4(light_source_shader.id, "view", mat_view);
+    set_shader_mat4(light_source_shader.id, "proj", mat_proj);
 
     for (i = 0; i < 4; i++) {
       mat_model = glm::mat4(1.0f);
       mat_model = glm::translate(mat_model, point_light_positions[i]);
       mat_model = glm::scale(mat_model, glm::vec3(0.2f));
-      glUniformMatrix4fv(
-        glGetUniformLocation(light_source_shader.id, "model"),
-        1,
-        GL_FALSE,
-        glm::value_ptr(mat_model)
-      );
+      set_shader_mat4(light_source_shader.id, "model", mat_model);
 
       glBindVertexArray(vao);
       glDrawElements(GL_TRIANGLES, 36, GL_UNSIGNED_INT, 0);

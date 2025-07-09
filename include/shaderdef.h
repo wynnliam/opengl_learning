@@ -40,3 +40,35 @@ int link_shader_program(
   const int vertex_shader_id,
   const int fragment_shader_id
 );
+
+void set_shader_vec3(
+  const unsigned int program_id,
+  const char* uniform_id,
+  const float x,
+  const float y,
+  const float z
+);
+
+void set_shader_vec3(
+  const unsigned int program_id,
+  const char* uniform_id,
+  const glm::vec3& val
+);
+
+void set_shader_float(
+  const unsigned int program_id,
+  const char* uniform_id,
+  const float val
+);
+
+void set_shader_uint(
+  const unsigned int program_id,
+  const char* uniform_id,
+  const unsigned int val
+);
+
+void set_shader_mat4(
+  const unsigned int program_id,
+  const char* uniform_id,
+  const glm::mat4& val
+); 

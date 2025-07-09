@@ -64,6 +64,7 @@ void scroll_callback(GLFWwindow* window, double offsetx, double offsety);
 void glm_demo();
 
 int main() {
+  shaderdef border_shader;
   float curr_time;
   unsigned int ebo;
   unsigned int i;
@@ -182,12 +183,22 @@ int main() {
   }
 
   //
+  // Load the border shader program.
+  //
+
+  loaded_shader_program = load_shader_program(
+    "./shaders/stencil_shader/vert.glsl",
+    "./shaders/stencil_shader/border.glsl",
+    border_shader
+  );
+
+  //
   // Load the light source shader program
   //
 
   loaded_shader_program = load_shader_program(
     "./shaders/light_shader/vertex_shader.glsl",
-    "./shaders/depth_shader/fragment_shader_linear.glsl",
+    "./shaders/light_shader/light_source.glsl",
     light_source_shader
   );
 
@@ -205,7 +216,7 @@ int main() {
 
   loaded_shader_program = load_shader_program(
     "./shaders/light_shader/vertex_shader.glsl",
-    "./shaders/depth_shader/fragment_shader_linear.glsl",
+    "./shaders/light_shader/fragment_shader_total.glsl",
     shader
   );
 
@@ -444,19 +455,26 @@ int main() {
     // My suggestion is to set it per-shader. Or try to group shaders by if you
     // need it or not.
     glEnable(GL_DEPTH_TEST);
+    glEnable(GL_STENCIL_TEST);
 
     // Set the clear color and then clear the window.
-    //glClearColor(0.3906f, 0.5820f, 0.9259f, 1.0f);
     glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
-    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT);
 
-    // Draw the object.
+    // For the boxes, we simply keep the currently stored values if any test fails,
+    // Stencil or Depth. But if we succeed, we want to replace the stored stencil
+    // value with the reference value.
+    glStencilOp(GL_KEEP, GL_KEEP, GL_REPLACE);
+    // All fragments should pass the stencil test.
+    glStencilFunc(GL_ALWAYS, 1, 0xFF);
+    // Enable writing to the stencil buffer.
+    glStencilMask(0xFF);
+
+    // Draw the objects.
     glUseProgram(shader.id);
-
     set_shader_mat4(shader.id, "view", mat_view);
     set_shader_mat4(shader.id, "proj", mat_proj);
     set_shader_vec3(shader.id, "view_pos", camera.pos);
-
     // Flashlight.
     set_shader_vec3(shader.id, "flashlight.pos", camera.pos);
     set_shader_vec3(shader.id, "flashlight.dir", camera.forward);
@@ -483,6 +501,31 @@ int main() {
       glBindVertexArray(vao);
       glDrawElements(GL_TRIANGLES, 36, GL_UNSIGNED_INT, 0);
     }
+
+    // Now update the stencil buffer
+    glStencilFunc(GL_NOTEQUAL, 1, 0xFF);
+    // Disable writing to the stencil buffer.
+    glStencilMask(0x00);
+    glDisable(GL_DEPTH_TEST);
+
+    glUseProgram(border_shader.id);
+    set_shader_mat4(border_shader.id, "view", mat_view);
+    set_shader_mat4(border_shader.id, "proj", mat_proj);
+
+    for (i = 0; i < 10; i++) {
+      mat_model = glm::mat4(1.0f);
+      mat_model = glm::translate(mat_model, cube_positions[i]);
+      mat_model = glm::scale(mat_model, glm::vec3(1.1f));
+      set_shader_mat4(shader.id, "model", mat_model);
+
+      glBindVertexArray(vao);
+      glDrawElements(GL_TRIANGLES, 36, GL_UNSIGNED_INT, 0);
+    }
+
+    // Now reenable the stencil buffer.
+    glStencilMask(0xFF);
+    glStencilFunc(GL_ALWAYS, 1, 0xFF);
+    glEnable(GL_DEPTH_TEST);
 
     // Now draw the light source.
     glUseProgram(light_source_shader.id);

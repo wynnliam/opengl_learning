@@ -492,6 +492,102 @@ actual images.
 * Higher-precision depth buffer
 
 ## Chapter 2: Stencil Testing
+* Once a fragment shader has processed a fragment, we perform the
+  *stencil test*. This has the option to discard fragments just like the depth
+  test.
+* Once fragments pass the stencil test, they move on to the depth test which
+  we discussed in the last chapter.
+* The stencil test is based on another buffer called the *stencil buffer*
+
+* The stencil buffer usually has 8 bits per stencil value
+  * A total of 256 stencil values per pixel
+  * We can set these stencil values to our liking, and we can discard or keep
+    fragments whenever a particular fragment as a certain stencil value.
+
+* Each windowing library needs to set up a stencil buffer for you.
+  * While GLFW does it for you, not all of them do
+
+* Stencil buffer operations let us set stencil buffer at specific values wherever
+  we are rendering fragments. By changing the content of the stencil buffer while
+  we are rendering, we're writing to the stencil buffer. The current or subsequent
+  frames can read these values to dsicard or pass certain fragments.
+* Set up is usually:
+  1. Enable writing to the stencil buffer
+  2. Render objets, updating content of stencil buffer
+  3. Disable writing to the stencil buffer
+  4. Render other objects. discarding certain fragments based on the content of
+     stencil buffer
+
+* Enable stencil buffer with `glEnable(GL_STENCIL_TEST)`
+* Then clear: `glClear(GL_STENCIL_BUFFER_BIT)`
+
+* There is an equivalent function to `glDepthMask`
+  * Recall: allows us to read but disable writing
+  * For stencil: `glStencilMask`
+    * Allows us to set a bitmask that is ANDed with the stencil value
+      about to be written to the buffer
+    * So: `glStencilMask(0xFF)`: Each bit written to the stencil buffer as is
+    * and: `glStencilMask(0x00)`: Each bit ends up as 0 in the stencil buffer (disables writes)
+  * To be honest, I'm not really following this, but we will see an example
+    hopefully in the code
+
+### Stencil Functions
+* We can control how stencil tests pass or fail, and how it should
+  affect the stencil buffer.
+* We configure two functions:
+  1. `glStencilFunc`
+    * Three params:
+      1. `func`: Sets the stencil test function
+        * `GL_NEVER`
+        * `GL_LESS`
+        * `GL_LEQUAL`
+        * `GL_GREATER`
+        * `GL_GEQUAL`
+        * `GL_EQUAL`
+        * `GL_NOTEQUAL`
+        * `GL_ALWAYS`
+      2. `ref` Specific reference value for the stencil test.
+          The stencil buffer content is compare to this value
+      3. `mask` Specific mask that is ANDed with both ref
+          and stored stencil value before test compares them.
+          Initially set to 1.
+    * Example: `glStencilFunc(GL_EQUAL, 1, 0xFF)`
+      * Tells OpenGL that whenever the stencil value of a fragment
+        is equal to reference value 1, the fragment passes and is
+        drawn. Otherwise, discared.
+  2. `glStencilOp` contains three options where we choose what action to take:
+    1. `sfail`: Action to take should stencil test fail
+    2. `dpfail`: Action to take if stencil passes, but depth fails
+    3. `dppass`: Action to take if stencil passes, and depth passes.
+    * Our options are:
+      * `GL_KEEP`: Keep currently stored stencil value
+      * `GL_ZERO`: Stencil value is set to zero
+      * `GL_REPLACE`: The stencil value is raplaced with reference value set
+        with `glStencilFunc`
+      * `GL_INCR`: The stencil value is increaded by 1 if it is lower than the max
+        value
+      * `GL_INCR_WRAP`: Same as `GL_INCR`, but it wraps back to 0 as soon as the
+        maximum value is exceeded
+      * `GL_DECR`: The stencil value is decreased by 1 if it is higher than the
+        minimum value
+      * `GL_DECR_WRAP`: Same as `GL_DECR`, but wraps it back to the maximum value
+        if it is lower than 0.
+      * `GL_INVERT`: Bitwise invert the current stencil buffer value.
+
+### Object Outlining
+* Trivial to do with stencil buffer
+
+* To do so:
+  1. Enable stencil writing
+  2. Set the stencil op to `GL_ALWAYS` before drawing (to-be-outlined) objects,
+     updating stencil buffer with 1s wherever the object's fragments are rendered.
+  3. Render the objects
+  4. Disable stencil writing with depth testing
+  5. Scale each object by a small amount
+  6. Use different fragment shader that outputs a single border color.
+  7. Draw objects again, but only if their fragment's stencil values are not equal to 1.
+  8. Enable depth testing again and restore stencil func to `GL_KEEP`
+
 ## Chapter 3: Blending
 ## Chapter 4: Face Culling
 ## Chapter 5: Framebuffers

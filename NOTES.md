@@ -589,6 +589,13 @@ actual images.
   8. Enable depth testing again and restore stencil func to `GL_KEEP`
 
 ## Chapter 3: Blending
+* Transparency within objects
+* Implemented with blending - combining several colors togehter
+* Transparency defined with *alpha* value
+
+### Discarding Fragments
+* Either show something or nothing at all
+
 ## Chapter 4: Face Culling
 ## Chapter 5: Framebuffers
 ## Chapter 6: Cubemaps

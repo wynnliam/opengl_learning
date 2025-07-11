@@ -61,7 +61,7 @@ bool load_texture(const char* texpath, texturedef& tex) {
     // Specifies the mipmap level. We are just doing the base.
     0,
     // The format of the texture.
-    GL_RGB,
+    GL_RGBA,
     // The width of the texture
     tex_width,
     // The height of the texture

@@ -1,4 +1,5 @@
 #include "cube.h"
+#include "quad.h"
 #include "stdafx.h"
 #include "shaderdef.h"
 #include "texturedef.h"
@@ -46,6 +47,14 @@ glm::vec3 point_light_positions[] = {
   glm::vec3(0.0f, 0.0f, -3.0f),
 };
 
+glm::vec3 vegetation_positions[] = {
+  glm::vec3(-1.5f,  0.0f, -0.48f),
+  glm::vec3( 1.5f,  0.0f,  0.51f),
+  glm::vec3( 0.0f,  0.0f,  0.7f),
+  glm::vec3(-0.3f,  0.0f, -2.3f),
+  glm::vec3( 0.5f,  0.0f, -0.6f),
+};
+
 // When the user resizes the window, we invoke this callback to reset the
 // viewport.
 void framebuffer_size_callback(
@@ -67,6 +76,8 @@ int main() {
   shaderdef border_shader;
   float curr_time;
   unsigned int ebo;
+  shaderdef grass_shader;
+  texturedef grass_tex;
   unsigned int i;
   // TODO: Clean up light vars. We're experimenting with different light types
   // for the moment.
@@ -89,10 +100,13 @@ int main() {
   int result;
   unsigned int vao;
   unsigned int vbo;
+  unsigned int quad_ebo;
+  unsigned int quad_vao;
+  unsigned int quad_vbo; 
   const float radius = 10.0f;
   shaderdef shader;
-  texturedef tex;
   texturedef spec_tex;
+  texturedef tex;
   GLFWwindow* window;
 
   glm_demo();
@@ -172,6 +186,10 @@ int main() {
   // Load the texture
   //
 
+  if (!load_texture("./grass.png", grass_tex)) {
+    cout << "failed to load grass texture" << endl;
+  }
+
   if (!load_texture("./container.png", tex)) {
     cout << "failed to load texture" << endl;
     return -1;
@@ -183,6 +201,24 @@ int main() {
   }
 
   //
+  // Load the grass shader program.
+  //
+
+  loaded_shader_program = load_shader_program(
+    "./shaders/blending_shader/vert.glsl",
+    "./shaders/blending_shader/grass.glsl",
+    grass_shader
+  );
+
+  if (!loaded_shader_program) {
+    cout << "failed to load grass shader program" << endl;
+    return -1;
+  }
+
+  glUseProgram(grass_shader.id);
+  set_shader_uint(grass_shader.id, "grass", 0);
+
+  //
   // Load the border shader program.
   //
 
@@ -191,6 +227,11 @@ int main() {
     "./shaders/stencil_shader/border.glsl",
     border_shader
   );
+
+  if (!loaded_shader_program) {
+    cout << "failed to load border shader program" << endl;
+    return -1;
+  }
 
   //
   // Load the light source shader program
@@ -411,6 +452,58 @@ int main() {
   glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0);
 
   //
+  // Now set up the quad object. It will be just like we did above.
+  //
+
+  glGenVertexArrays(1, &quad_vao);
+  glBindVertexArray(quad_vao);
+
+  glGenBuffers(1, &quad_vbo);
+  glGenBuffers(1, &quad_ebo);
+
+  glBindBuffer(GL_ARRAY_BUFFER, quad_vbo);
+  glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, quad_ebo);
+
+  glBufferData(
+    GL_ARRAY_BUFFER,
+    sizeof(quad_vertices),
+    quad_vertices,
+    GL_STATIC_DRAW
+  );
+
+  glBufferData(
+    GL_ELEMENT_ARRAY_BUFFER,
+    sizeof(quad_indices),
+    quad_indices,
+    GL_STATIC_DRAW
+  );
+
+  glVertexAttribPointer(
+    0,
+    3,
+    GL_FLOAT,
+    GL_FALSE,
+    5 * sizeof(float),
+    (void*)0
+  );
+
+  glVertexAttribPointer(
+    1,
+    2,
+    GL_FLOAT,
+    GL_FALSE,
+    5 * sizeof(float),
+    (void*)(3 * sizeof(float))
+  );
+
+  glEnableVertexAttribArray(0);
+  glEnableVertexAttribArray(1);
+
+  glBindBuffer(GL_ARRAY_BUFFER, 0);
+  glBindVertexArray(0);
+  glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0);
+
+  //
   // Initialize the camera.
   //
 
@@ -540,6 +633,23 @@ int main() {
 
       glBindVertexArray(vao);
       glDrawElements(GL_TRIANGLES, 36, GL_UNSIGNED_INT, 0);
+    }
+
+    // Draw the grass
+    glUseProgram(grass_shader.id);
+    set_shader_mat4(grass_shader.id, "view", mat_view);
+    set_shader_mat4(grass_shader.id, "proj", mat_proj);
+
+    glActiveTexture(GL_TEXTURE0);
+    glBindTexture(GL_TEXTURE_2D, grass_tex.id);
+
+    for (i = 0; i < 5; i++) {
+      mat_model = glm::mat4(1.0f);
+      mat_model = glm::translate(mat_model, vegetation_positions[i]);
+      set_shader_mat4(grass_shader.id, "model", mat_model);
+
+      glBindVertexArray(quad_vao);
+      glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
     }
 
     // This swaps the color buffer. Having done Vulkan, it's crazy how much

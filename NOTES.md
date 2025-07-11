@@ -595,6 +595,9 @@ actual images.
 
 ### Discarding Fragments
 * Either show something or nothing at all
+* See the code for the grass quad. It's pretty cool.
+
+### Blending
 
 ## Chapter 4: Face Culling
 ## Chapter 5: Framebuffers

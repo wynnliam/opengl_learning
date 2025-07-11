@@ -7,6 +7,12 @@ out vec4 frag_color;
 uniform sampler2D grass;
 
 void main() {
-  frag_color = texture(grass, tex_coord);
+  vec4 tex_val = texture(grass, tex_coord);
+
+  if (tex_val.a < 0.1) {
+    discard;
+  }
+
+  frag_color = tex_val;
 }
 

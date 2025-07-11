@@ -23,10 +23,12 @@ bool load_texture(const char* texpath, texturedef& tex) {
   // Set the wrapping and filter operations.
   //
 
+  // Note we used to have GL_REPEAT. That's good for opaque repeating textures.
+  // but for transparency, we want GL_CLAMP_TO_EDGE.
   // Along the texture s-axis, repeat if over 1.0 or under 0.0.
-  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
   // Along the texture t-axis, repeat if over 1.0 or under 0.0.
-  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
   // When the textured object is far away, use linear mipmaping and sampling.
   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
   // When textured object is getting close, use linear filtering.

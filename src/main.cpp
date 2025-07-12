@@ -6,6 +6,7 @@
 
 #include <cmath>
 #include <iostream>
+#include <map>
 
 using namespace std;
 
@@ -95,6 +96,7 @@ int main() {
   glm::mat4 mat_model;
   glm::mat4 mat_proj;
   glm::mat4 mat_view;
+  float next_grass_dist;
   int num_supported_vert_attribs;
   glm::vec3 object_position;
   int result;
@@ -105,6 +107,7 @@ int main() {
   unsigned int quad_vbo; 
   const float radius = 10.0f;
   shaderdef shader;
+  map<float, glm::vec3> sorted_grass_positions;
   texturedef spec_tex;
   texturedef tex;
   GLFWwindow* window;
@@ -186,7 +189,7 @@ int main() {
   // Load the texture
   //
 
-  if (!load_texture("./grass.png", grass_tex)) {
+  if (!load_texture("./transparent_window.png", grass_tex)) {
     cout << "failed to load grass texture" << endl;
   }
 
@@ -544,11 +547,15 @@ int main() {
       100.0f
     );
 
-    // You could set this once, but sometimes you actually want to disable it.
-    // My suggestion is to set it per-shader. Or try to group shaders by if you
-    // need it or not.
+    // You could set these once (except stencil test given our use of it), but
+    // sometimes you actually want to disable it. My suggestion is to set it
+    // per-shader. Or try to group shaders by if you need it or not.
     glEnable(GL_DEPTH_TEST);
     glEnable(GL_STENCIL_TEST);
+    glEnable(GL_BLEND);
+    glEnable(GL_CULL_FACE);
+
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 
     // Set the clear color and then clear the window.
     glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
@@ -635,7 +642,17 @@ int main() {
       glDrawElements(GL_TRIANGLES, 36, GL_UNSIGNED_INT, 0);
     }
 
+    // Sort the grass. Note using a distance key isn't the best, but honestly
+    // for this program it's good enough. Further, it doesn't account for
+    // rotation, scaling, etc.
+    sorted_grass_positions.clear();
+    for (i = 0; i < 5; i++) {
+      next_grass_dist = glm::length(camera.pos - vegetation_positions[i]);
+      sorted_grass_positions[next_grass_dist] = vegetation_positions[i];
+    }
+
     // Draw the grass
+    glDisable(GL_CULL_FACE);
     glUseProgram(grass_shader.id);
     set_shader_mat4(grass_shader.id, "view", mat_view);
     set_shader_mat4(grass_shader.id, "proj", mat_proj);
@@ -643,14 +660,19 @@ int main() {
     glActiveTexture(GL_TEXTURE0);
     glBindTexture(GL_TEXTURE_2D, grass_tex.id);
 
-    for (i = 0; i < 5; i++) {
+    for (
+      auto it = sorted_grass_positions.rbegin();
+      it != sorted_grass_positions.rend();
+      it++
+    ) {
       mat_model = glm::mat4(1.0f);
-      mat_model = glm::translate(mat_model, vegetation_positions[i]);
+      mat_model = glm::translate(mat_model, it->second);
       set_shader_mat4(grass_shader.id, "model", mat_model);
 
       glBindVertexArray(quad_vao);
       glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
     }
+    glEnable(GL_CULL_FACE);
 
     // This swaps the color buffer. Having done Vulkan, it's crazy how much
     // work OpenGL/GLFW do for us here. In our case, we do simple double

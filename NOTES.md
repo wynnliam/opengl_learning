@@ -598,8 +598,97 @@ actual images.
 * See the code for the grass quad. It's pretty cool.
 
 ### Blending
+* Discarding only works for total transparency or opaque.
+* We need to utilize OpenGL's blending functionality for semi-transparent.
+
+* First, we start by enabling blending: `glEnable(GL_BLEND)`
+* It essentially implements the following equation:
+  * `C_result = C_source * F_source + C_destination * F_destination`
+  * `C_source` source color. This is the color output of the fragment shader.
+  * `C_destination` destination color vector. This is what is currently stored
+    in the color buffer.
+  * `F_source` source factor value. Sets the impact of the alpha value on the
+    source color.
+  * `F_destination` destination factor value. Impact of the destination color
+
+* After fragment shader has run, this blend equation is applied on the
+  fragment's color output and what is currently in the color buffer.
+
+* Rule of thumb: render the opaque stuff first, then transparent stuff after.
+* How to choose `F` vals?
+  * usually for transparent colors, the `F` is the alpha value
+  * Then usually we just do `1 - F` for the opaque value
+
+* In practice, how do we choose all this? `glBlendFunc`
+* `glBlendFunc(sfactor, dfactor)`
+  * We choose how to compute factor among the following:
+
+* `GL_ZERO`: the factor is 0
+* `GL_ONE`: factor is 1
+* `GL_SRC_COLOR`: Factor is equal to the source color vector `C_source`
+* `GL_ONE_MINUS_SRC_COLOR`: Factor is equal to 1 minus the source color vector `1 - C_source`
+* `GL_DST_COLOR`: Factor is equal to the destination color vector `C_dest`
+* `GL_ONE_MINUS_DST_COLOR`: Factor is equal to `1 - C_dest`
+* `GL_SRC_ALPHA`: Factor is equal to the alpha component of the source color vector `C_source`
+* `GL_ONE_MINUS_SRC_ALPHA`: Factor is equal to `1 - C_source.a`
+* `GL_DST_ALPHA`: Factor is `C_dest.a`
+* `GL_ONE_MINUS_SRC_ALPHA`: Factor is `1 - C_dest.a`
+* `GL_CONSTANT_COLOR`: Factor is `C_const`
+* `GL_ONE_MINUS_CONSTANT_COLOR`: Factor is `1 - C_const`
+* `GL_CONST_ALPHA`: Factor is `C_const.a`
+* `GL_ONE_MINUS_CONSTANT_ALPHA`: Factor is `1 - C_const.a`
+
+* Note so I guess factor is actually a vector, so each color channel can theoretically have
+  its own factor.
+* To set `C_const`, use `glBlendColor`
+
+* Example: `glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)` will say the source color
+  (so the computed fragment) will use its alpha as the factor, while the destination
+  (so the color in the color buffer) will use one minus the source's alpha
+
+* `glBlendFuncSeparate` will let you specify factors that are different for RGB and Alpha
+
+* We can also specify the op we want to use, by default it is add, but we can set it
+  with `glBlendEquaion`
+
+* Problem: depth buffer doesn't account for transparency. So one transparent object will just
+  occlude another
+
+* Our solution to sort by distance to viewer isn't the best. There do exist
+  *order independent transparency* techniques.
 
 ## Chapter 4: Face Culling
+* If a face isn't visible from the user's perspective, then no reason to draw.
+* Problem: how do we decide if a given face is visible from the player?
+* Each side of a shape either *faces* the user (visible), or show its backside
+  (not visible)
+* OpenGL implements this: it is called *face culling*.
+  * Only renders faces that are *front facing* relative to user, and discards all faces that are *back facing*
+* How to decide if a face is front or back facing?
+  * Winding order
+
+### Winding Order
+* When we define a list of vertices, they must either be in clockwise, or counter-clockwise order.
+  * This is as seen from the center of the triangle
+  * Specifically, you define vertex order you do it as if it is facing you.
+  * Each triangle should be counter-clockwise as if you were directly facing it.
+* At rasterization stage: look at actual winding order (relative to viewer)
+* So triangles (assuming specified in counter-clockwise order **as if the user can see them**)
+  that are in counter clockwise order from user at rasterization time are
+  rendered.
+  * Triangles not in clockwise order relative to viewer are discarded.
+
+### Face Culling
+* To enable face culling: `glEnable(GL_CULL_FACE)`
+
+* `glCullFace` to choose which face gets culled
+  * `GL_BACK`: Back face - default
+  * `GL_FRONT`: Front face
+  * `GL_FRONT_AND_BACK`: Both
+
+* `glFrontFace`: Can choose either counter-clockwise (`GL_CCW`) or clockwise (`GL_CW`)
+  to be definition of a front face
+
 ## Chapter 5: Framebuffers
 ## Chapter 6: Cubemaps
 ## Chapter 7: Advanced Data

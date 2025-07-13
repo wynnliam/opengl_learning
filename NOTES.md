@@ -731,6 +731,14 @@ actual images.
   in specific ways.
 * Can still read via slow `glReadPixels`
 
+### Kernel Effects
+* Classic Graphics thing is convolution using kernels
+* *kernel* is a small matrix centered on the current pixel
+  that mulitplies surrounding pixel values by its values then adds
+  them together
+* Basically takes weighted sum of all pixels in an area
+  * Usually adds up to 1.
+
 ## Chapter 6: Cubemaps
 ## Chapter 7: Advanced Data
 ## Chapter 8: Advanced GLSL

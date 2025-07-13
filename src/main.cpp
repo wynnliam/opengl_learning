@@ -1,4 +1,5 @@
 #include "cube.h"
+#include "fb_quad.h"
 #include "quad.h"
 #include "stdafx.h"
 #include "shaderdef.h"
@@ -77,6 +78,12 @@ int main() {
   shaderdef border_shader;
   float curr_time;
   unsigned int ebo;
+  unsigned int frame_buffer_object;
+  unsigned int frame_buffer_rbo;
+  unsigned int frame_buffer_texture;
+  unsigned int frame_buffer_vao;
+  unsigned int frame_buffer_vbo;
+  unsigned int frame_buffer_ebo;
   shaderdef grass_shader;
   texturedef grass_tex;
   unsigned int i;
@@ -99,6 +106,7 @@ int main() {
   float next_grass_dist;
   int num_supported_vert_attribs;
   glm::vec3 object_position;
+  shaderdef post_process_shader;
   int result;
   unsigned int vao;
   unsigned int vbo;
@@ -186,6 +194,87 @@ int main() {
   cout << "max num vertex attributes: " << num_supported_vert_attribs << endl;
 
   //
+  // Create the frame buffer object. Like other OpenGL objects, we follow the
+  // create - bind - operation - unbind pattern.
+  //
+
+  glGenFramebuffers(1, &frame_buffer_object);
+  glBindFramebuffer(GL_FRAMEBUFFER, frame_buffer_object);
+
+  //
+  // Create a framebuffer texture attachment. I could easily add this code to
+  // the texturedef api. But for the purpose of this tutorial, let's do it
+  // here.
+  //
+
+  glGenTextures(1, &frame_buffer_texture);
+  glBindTexture(GL_TEXTURE_2D, frame_buffer_texture);
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_BASE_LEVEL, 0);
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAX_LEVEL, 0);
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+
+  // Note: If you want to rener your whole screen to a texture of a smaller or
+  // larger size, you need to call glViewport again (before rendering to your
+  // framebuffer) with the new dimensions of your texture. Otherwise, render
+  // commands will only fill part of the texture.
+  glTexImage2D(
+    GL_TEXTURE_2D,
+    0,
+    GL_RGBA,
+    800,
+    600,
+    0,
+    GL_RGBA,
+    GL_UNSIGNED_BYTE,
+    NULL
+  );
+
+  // Now that we created the texture, the last thing we need to do is actually
+  // attach it to the framebuffer
+  glFramebufferTexture2D(
+    // Type of framebuffer: draw, read, or both
+    GL_FRAMEBUFFER,
+    // The attachment,
+    GL_COLOR_ATTACHMENT0,
+    // The type of texture we are attaching,
+    GL_TEXTURE_2D,
+    // The actual texture id
+    frame_buffer_texture,
+    // Mipmap level.
+    0
+  );
+
+  //
+  // Now set up our renderbuffer object.
+  //
+
+  glGenRenderbuffers(1, &frame_buffer_rbo);
+  glBindRenderbuffer(GL_RENDERBUFFER, frame_buffer_rbo);
+  glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH24_STENCIL8, 800, 600);
+  glFramebufferRenderbuffer(
+    GL_FRAMEBUFFER,
+    GL_DEPTH_STENCIL_ATTACHMENT,
+    GL_RENDERBUFFER,
+    frame_buffer_rbo
+  );
+
+  // We check if our framebuffer is incomplete like so. It might be wise
+  // to check the actual value returned by glCheckFramebufferStatus to see what
+  // specifically might be the problem.
+  if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) {
+    cout << "framebuffer incomplete" << endl;
+    return -1;
+  }
+
+  // Without this call, rendering is targeting our frame_buffer_object. This
+  // will cause off-screen rendering. Good for post-processing, but not for
+  // actual rendering.
+  glBindFramebuffer(GL_FRAMEBUFFER, 0);
+
+  //
   // Load the texture
   //
 
@@ -202,6 +291,24 @@ int main() {
     cout << "failed to load specular texture" << endl;
     return -1;
   }
+
+  //
+  // Load the framebuffer post process shader program
+  //
+
+  loaded_shader_program = load_shader_program(
+    "./shaders/framebuffer_shader/frame_vert.glsl",
+    "./shaders/framebuffer_shader/frame_frag.glsl",
+    post_process_shader
+  );
+
+  if (!loaded_shader_program) {
+    cout << "failed to load post-process shader program" << endl;
+    return -1;
+  }
+
+  glUseProgram(post_process_shader.id);
+  set_shader_uint(post_process_shader.id, "screen_tex", 0);
 
   //
   // Load the grass shader program.
@@ -347,6 +454,57 @@ int main() {
   set_shader_mat4(shader.id, "proj", mat_proj);
 
   //
+  // Create the post-process quad.
+  //
+
+  glGenVertexArrays(1, &frame_buffer_vao);
+  glBindVertexArray(frame_buffer_vao);
+
+  glGenBuffers(1, &frame_buffer_vbo);
+  glGenBuffers(1, &frame_buffer_ebo);
+  glBindBuffer(GL_ARRAY_BUFFER, frame_buffer_vbo);
+  glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, frame_buffer_ebo);
+
+  glBufferData(
+    GL_ARRAY_BUFFER,
+    sizeof(fb_vertices),
+    fb_vertices,
+    GL_STATIC_DRAW
+  );
+
+  glBufferData(
+    GL_ELEMENT_ARRAY_BUFFER,
+    sizeof(fb_indices),
+    fb_indices,
+    GL_STATIC_DRAW
+  );
+
+  glVertexAttribPointer(
+    0,
+    2,
+    GL_FLOAT,
+    GL_FALSE,
+    4 * sizeof(float),
+    (void*)0
+  );
+
+  glVertexAttribPointer(
+    1,
+    2,
+    GL_FLOAT,
+    GL_FALSE,
+    4 * sizeof(float),
+    (void*)(2 * sizeof(float))
+  );
+
+  glEnableVertexAttribArray(0);
+  glEnableVertexAttribArray(1);
+
+  //glBindBuffer(GL_ARRAY_BUFFER, 0);
+  //glBindVertexArray(0);
+  //glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0);
+
+  //
   // Create the triangle's VAO. When bound while doing below VBO work, the VBO
   // + attribute data is associated with the VAO. Then, all we need to do is
   // the VAO and do our call.
@@ -448,11 +606,11 @@ int main() {
   // You an unbind the array buffer, but not the element buffer. You can only
   // do that after unbinding the VAO. This is because the bound element buffer
   // object is stored in the VAO. So keep EBO bound until VAO is unbound.
-  glBindBuffer(GL_ARRAY_BUFFER, 0);
-  //glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0);
+  //glBindBuffer(GL_ARRAY_BUFFER, 0);
+  ////glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0);
 
-  glBindVertexArray(0);
-  glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0);
+  //glBindVertexArray(0);
+  //glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0);
 
   //
   // Now set up the quad object. It will be just like we did above.
@@ -502,9 +660,9 @@ int main() {
   glEnableVertexAttribArray(0);
   glEnableVertexAttribArray(1);
 
-  glBindBuffer(GL_ARRAY_BUFFER, 0);
-  glBindVertexArray(0);
-  glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0);
+  //glBindBuffer(GL_ARRAY_BUFFER, 0);
+  //glBindVertexArray(0);
+  //glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0);
 
   //
   // Initialize the camera.
@@ -547,6 +705,9 @@ int main() {
       100.0f
     );
 
+    // FIRST RENDER PASS
+    glBindFramebuffer(GL_FRAMEBUFFER, frame_buffer_object);
+
     // You could set these once (except stencil test given our use of it), but
     // sometimes you actually want to disable it. My suggestion is to set it
     // per-shader. Or try to group shaders by if you need it or not.
@@ -554,6 +715,7 @@ int main() {
     glEnable(GL_STENCIL_TEST);
     glEnable(GL_BLEND);
     glEnable(GL_CULL_FACE);
+    glDisable(GL_FRAMEBUFFER_SRGB);
 
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 
@@ -616,7 +778,7 @@ int main() {
       mat_model = glm::mat4(1.0f);
       mat_model = glm::translate(mat_model, cube_positions[i]);
       mat_model = glm::scale(mat_model, glm::vec3(1.1f));
-      set_shader_mat4(shader.id, "model", mat_model);
+      set_shader_mat4(border_shader.id, "model", mat_model);
 
       glBindVertexArray(vao);
       glDrawElements(GL_TRIANGLES, 36, GL_UNSIGNED_INT, 0);
@@ -672,7 +834,29 @@ int main() {
       glBindVertexArray(quad_vao);
       glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
     }
+
     glEnable(GL_CULL_FACE);
+
+    // END OF FIRST RENDER PASS
+
+    // SECOND RENDER PASS
+    glBindFramebuffer(GL_FRAMEBUFFER, 0);
+    glDisable(GL_DEPTH_TEST);
+    glDisable(GL_STENCIL_TEST);
+    glDisable(GL_BLEND);
+    glDisable(GL_CULL_FACE);
+
+    glClearColor(1.0f, 1.0f, 1.0, 1.0f);
+    glClear(GL_COLOR_BUFFER_BIT);
+
+    glUseProgram(post_process_shader.id);
+    glActiveTexture(GL_TEXTURE0);
+    glBindTexture(GL_TEXTURE_2D, frame_buffer_texture);
+    glBindVertexArray(frame_buffer_vao);
+    glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
+
+
+    // END OF SECOND RENDER PASS
 
     // This swaps the color buffer. Having done Vulkan, it's crazy how much
     // work OpenGL/GLFW do for us here. In our case, we do simple double
@@ -683,6 +867,9 @@ int main() {
   //
   // Perform cleanup.
   //
+
+  // TODO: Clean up all other objects.
+  glDeleteFramebuffers(1, &frame_buffer_object);
 
   glfwTerminate();
   

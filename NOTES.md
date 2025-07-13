@@ -690,6 +690,47 @@ actual images.
   to be definition of a front face
 
 ## Chapter 5: Framebuffers
+* Combination of a color, depth, and stencil buffers is called a *framebuffer*
+* OpenGL - you can define your own framebuffers
+  * With color, depth, and stencil
+
+### Creating a Framebuffer
+* use `glGenFramebuffers` to create
+* Bind with `glBindFramebuffer`
+  * Bind to `GL_FRAMEBUFFER` to target all read and write operations to
+    the given framebuffer object.
+  * You can also specify a read or write only target using
+    `GL_READ_FRAMEBUFFER` or `GL_DRAW_FRAMEBUFFER` respectively.
+  * If you use `GL_READ_FRAMEBUFFER`, then you can read pixels from it
+    via `glReadPixels`.
+
+* The frame buffer needs the following to be complete and thus usable:
+  1. We need one attachment attached to it (color, depth, or stencil)
+  2. We need at least one color attachment
+  3. All attachments need to be complete too (reserved memory)
+  4. Each attachment should have the same number of samples (covered in a later
+     chapter)
+
+* *Offscreen rendering* is when you use a framebuffer that is not the default
+  one.
+
+* *Attachment* is a memory location that can act as a buffer for the framebuffer.
+  * Think of it like an image.
+  * Can either be a texture or a *renderbuffer* object
+
+### Texture Attachments
+* We create a texture and rendering commands simply write to the texture as if
+  it was a color or depth or stencil buffer.
+* Advantage: Render output stored inside the texture image which we can easily
+  use in our shaders.
+
+### Renderbuffer Object Attachments
+* Unlike a texture, this cannot be directly read from
+* No conversion to texture-specific formats
+* So benefit: more memory optimizations since not converting and reading/writing
+  in specific ways.
+* Can still read via slow `glReadPixels`
+
 ## Chapter 6: Cubemaps
 ## Chapter 7: Advanced Data
 ## Chapter 8: Advanced GLSL

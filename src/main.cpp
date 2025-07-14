@@ -841,6 +841,7 @@ int main() {
     glDepthMask(GL_FALSE);
     glDisable(GL_CULL_FACE);
     glUseProgram(sky_shader.id);
+    // Essentially removes translation, scale, rotation from view
     mat_view_sky = glm::mat4(glm::mat3(mat_view));
     set_shader_mat4(sky_shader.id, "view", mat_view_sky);
     set_shader_mat4(sky_shader.id, "projection", mat_proj);

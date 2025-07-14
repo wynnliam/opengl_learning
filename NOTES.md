@@ -740,6 +740,25 @@ actual images.
   * Usually adds up to 1.
 
 ## Chapter 6: Cubemaps
+* Different texture types
+* Cubemap: 6 individual 2D textures
+  * Each one side of a cube
+  * Benefit: Can sample cube map using a direction vector
+    * OpenGL doesn't even require unit direction vector
+
+### Creating a Cubemap
+
+* `GL_TEXTURE_CUBE_MAP_POSITIVE_X`: Right
+* `GL_TEXTURE_CUBE_MAP_NEGATIVE_X`: Left
+* `GL_TEXTURE_CUBE_MAP_POSITIVE_Y`: Top
+* `GL_TEXTURE_CUBE_MAP_NEGATIVE_Y`: Bottom
+* `GL_TEXTURE_CUBE_MAP_POSITIVE_Z`: Back
+* `GL_TEXTURE_CUBE_MAP_NEGATIVE_Z`: Front
+
+### Skybox
+* Perfect for cubemap
+* Should have done it for cubit. Oh well
+
 ## Chapter 7: Advanced Data
 ## Chapter 8: Advanced GLSL
 ## Chapter 9: Geometry Shader

@@ -10,7 +10,11 @@ uniform sampler2D screen_tex;
 const float offset = 1.0 / 300.0;
 
 void main() {
-  vec2 offsets[9] = vec2[](
+  frag_color = texture(screen_tex, tex_coords_out);
+
+  // Below: using a basic kernel - I think to sharpen the output.
+
+  /*vec2 offsets[9] = vec2[](
     vec2(-offset,  offset), // top-left
     vec2( 0.0f,    offset), // top-center
     vec2( offset,  offset), // top-right
@@ -38,5 +42,5 @@ void main() {
     color += samples[i] * kernel[i];
   }
 
-  frag_color = vec4(color, 1.0);
+  frag_color = vec4(color, 1.0);*/
 }

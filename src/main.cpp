@@ -1,6 +1,7 @@
 #include "cube.h"
 #include "fb_quad.h"
 #include "quad.h"
+#include "skydef.h"
 #include "stdafx.h"
 #include "shaderdef.h"
 #include "texturedef.h"
@@ -29,6 +30,51 @@ float cam_pitch = 0.0f;
 bool first_mouse = true;
 float fov = 45.0f;
 
+float skybox_verts[] = {
+    // positions          
+    -1.0f,  1.0f, -1.0f,
+    -1.0f, -1.0f, -1.0f,
+     1.0f, -1.0f, -1.0f,
+     1.0f, -1.0f, -1.0f,
+     1.0f,  1.0f, -1.0f,
+    -1.0f,  1.0f, -1.0f,
+
+    -1.0f, -1.0f,  1.0f,
+    -1.0f, -1.0f, -1.0f,
+    -1.0f,  1.0f, -1.0f,
+    -1.0f,  1.0f, -1.0f,
+    -1.0f,  1.0f,  1.0f,
+    -1.0f, -1.0f,  1.0f,
+
+     1.0f, -1.0f, -1.0f,
+     1.0f, -1.0f,  1.0f,
+     1.0f,  1.0f,  1.0f,
+     1.0f,  1.0f,  1.0f,
+     1.0f,  1.0f, -1.0f,
+     1.0f, -1.0f, -1.0f,
+
+    -1.0f, -1.0f,  1.0f,
+    -1.0f,  1.0f,  1.0f,
+     1.0f,  1.0f,  1.0f,
+     1.0f,  1.0f,  1.0f,
+     1.0f, -1.0f,  1.0f,
+    -1.0f, -1.0f,  1.0f,
+
+    -1.0f,  1.0f, -1.0f,
+     1.0f,  1.0f, -1.0f,
+     1.0f,  1.0f,  1.0f,
+     1.0f,  1.0f,  1.0f,
+    -1.0f,  1.0f,  1.0f,
+    -1.0f,  1.0f, -1.0f,
+
+    -1.0f, -1.0f, -1.0f,
+    -1.0f, -1.0f,  1.0f,
+     1.0f, -1.0f, -1.0f,
+     1.0f, -1.0f, -1.0f,
+    -1.0f, -1.0f,  1.0f,
+     1.0f, -1.0f,  1.0f
+};
+
 glm::vec3 cube_positions[] = {
   glm::vec3( 0.0f,  0.0f,  0.0f),
   glm::vec3( 2.0f,  5.0f, -15.0f),
@@ -55,6 +101,15 @@ glm::vec3 vegetation_positions[] = {
   glm::vec3( 0.0f,  0.0f,  0.7f),
   glm::vec3(-0.3f,  0.0f, -2.3f),
   glm::vec3( 0.5f,  0.0f, -0.6f),
+};
+
+const char* sky_box_texure_paths[6] = {
+  "./skybox/right.png",
+  "./skybox/left.png",
+  "./skybox/top.png",
+  "./skybox/bottom.png",
+  "./skybox/front.png",
+  "./skybox/back.png",
 };
 
 // When the user resizes the window, we invoke this callback to reset the
@@ -103,6 +158,7 @@ int main() {
   glm::mat4 mat_model;
   glm::mat4 mat_proj;
   glm::mat4 mat_view;
+  glm::mat4 mat_view_sky;
   float next_grass_dist;
   int num_supported_vert_attribs;
   glm::vec3 object_position;
@@ -115,6 +171,10 @@ int main() {
   unsigned int quad_vbo; 
   const float radius = 10.0f;
   shaderdef shader;
+  skydef sky;
+  unsigned int sky_vao;
+  unsigned int sky_vbo;
+  shaderdef sky_shader;
   map<float, glm::vec3> sorted_grass_positions;
   texturedef spec_tex;
   texturedef tex;
@@ -275,11 +335,21 @@ int main() {
   glBindFramebuffer(GL_FRAMEBUFFER, 0);
 
   //
+  // Load the skybox cubemap.
+  //
+
+  if (!load_skydef(sky_box_texure_paths, sky)) {
+    cout << "failed to load skybox" << endl;
+    return -1;
+  }
+
+  //
   // Load the texture
   //
 
   if (!load_texture("./transparent_window.png", grass_tex)) {
     cout << "failed to load grass texture" << endl;
+    return -1;
   }
 
   if (!load_texture("./container.png", tex)) {
@@ -291,6 +361,24 @@ int main() {
     cout << "failed to load specular texture" << endl;
     return -1;
   }
+
+  //
+  // Load the skybox shader.
+  //
+
+  loaded_shader_program = load_shader_program(
+    "./shaders/cubemap_shader/sky_vert.glsl",
+    "./shaders/cubemap_shader/sky_frag.glsl",
+    sky_shader
+  );
+
+  if (!loaded_shader_program) {
+    cout << "failed to load skybox shader program" << endl;
+    return -1;
+  }
+
+  glUseProgram(sky_shader.id);
+  set_shader_uint(sky_shader.id, "cubemap", 0);
 
   //
   // Load the framebuffer post process shader program
@@ -452,6 +540,31 @@ int main() {
   set_shader_mat4(shader.id, "model", mat_model);
   set_shader_mat4(shader.id, "view", mat_view);
   set_shader_mat4(shader.id, "proj", mat_proj);
+
+  //
+  // Create the skybox cube.
+  //
+
+  glGenVertexArrays(1, &sky_vao);
+  glBindVertexArray(sky_vao);
+
+  glGenBuffers(1, &sky_vbo);
+  glBindBuffer(GL_ARRAY_BUFFER, sky_vbo);
+  glBufferData(
+    GL_ARRAY_BUFFER,
+    sizeof(skybox_verts),
+    skybox_verts,
+    GL_STATIC_DRAW
+  );
+  glVertexAttribPointer(
+    0,
+    3,
+    GL_FLOAT,
+    GL_FALSE,
+    3 * sizeof(float),
+    (void*)0
+  );
+  glEnableVertexAttribArray(0);
 
   //
   // Create the post-process quad.
@@ -722,6 +835,21 @@ int main() {
     // Set the clear color and then clear the window.
     glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT);
+
+    // Render the skybox. Needs to happen first since we draw everything else
+    // on top of it.
+    glDepthMask(GL_FALSE);
+    glDisable(GL_CULL_FACE);
+    glUseProgram(sky_shader.id);
+    mat_view_sky = glm::mat4(glm::mat3(mat_view));
+    set_shader_mat4(sky_shader.id, "view", mat_view_sky);
+    set_shader_mat4(sky_shader.id, "projection", mat_proj);
+    glBindVertexArray(sky_vao);
+    // TODO: Do I need active texture?
+    glActiveTexture(GL_TEXTURE0);
+    glBindTexture(GL_TEXTURE_CUBE_MAP, sky.id);
+    glDrawArrays(GL_TRIANGLES, 0, 36);
+    glDepthMask(GL_TRUE);
 
     // For the boxes, we simply keep the currently stored values if any test fails,
     // Stencil or Depth. But if we succeed, we want to replace the stored stencil

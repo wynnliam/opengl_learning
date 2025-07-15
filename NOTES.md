@@ -760,6 +760,130 @@ actual images.
 * Should have done it for cubit. Oh well
 
 ## Chapter 7: Advanced Data
+* Alternative approaches to managing buffers
+
+* What is a buffer? It's just an object that manages a piece of memory
+  in the GPU.
+  * We give it meaning when binding to a specific *buffer target*
+    * Example: A buffer is only a vertex array buffer when we bind it
+      to `GL_ARRAY_BUFFER`
+
+* Usually we use `glBufferData` This allocates memory for a buffer and then
+  stores data we give it.
+  * If you give it `NULL` it will just allocate but not fill the data.
+  * This is perfect for 99% of the work: allocate buffer and come back to it
+    later
+
+* What if we wanted to fill a part of the buffer?
+* `glBufferSubData`
+  * Target, offset, size of data to copy, and actual data to copy
+  * Example: `glBufferSubData(GL_ARRAY_BUFFER, 24, sizeof(data), data)`
+    * Looking at the bound buffer for `GL_ARRAY_BUFFER`, we go from
+      bytes 24 to 24 + `sizeof(data)` and in those indices we fill with
+      the corresponding bytes in `data`
+
+* Another option: get a pointer to the buffer's memory and directly
+  copy the data in memory yourself with `glMapBuffer`
+
+```
+float data[] = {
+  0.5f, 1.0f, -0.35f,
+  ...
+};
+
+glBindBuffer(GL_ARRAY_BUFFER, buffer_id);
+void* ptr = glMapBuffer(GL_ARRAY_BUFFER, GL_WRITE_ONLY);
+memcpy(ptr, data, sizeof(data));
+glUnmapBuffer(GL_ARRAY_BUFFER);
+```
+
+* Note that using `glMapBuffer` requires manual synchronization with GPU, so
+  keep that in mind!
+
+### Batching Vertex Attributes
+* Using `glVertexAttribPointer`, we are able to specify the attribute layout
+  per vertex. It is in the form `123123123`
+* An alternative approach: batch it like: `111222333`
+* We can do this with `glBufferSubData`:
+
+```
+float positions[] = { ... };
+float normals[] = { ... };
+float tex[] = { ... };
+
+// Fill buffer
+glBufferSubData(GL_ARRAY_BUFFER, 0, sizeof(positions), &positions);
+glBufferSubData(GL_ARRAY_BUFFER, sizeof(positions), sizeof(normals), &normals);
+glBufferSubData(GL_ARRAY_BUFFER, sizeof(positions) + sizeof(normals), sizeof(tex), &tex);
+
+```
+
+* Then we update the vertex attribute pointers to reflect these changes:
+
+```
+// Positions
+glVertexAttribPointer(
+  0,
+  3,
+  GL_FLOAT,
+  GL_FALSE,
+  3 * sizeof(float),
+  0
+);
+
+// Normals
+glVertexAttribPointer(
+  1,
+  3,
+  GL_FLOAT,
+  GL_FALSE,
+  3 * sizeof(float),
+  (void*)(sizeof(positions)
+);
+
+// Texture Coordinates
+glVertexAttribPointer(
+  2,
+  2,
+  GL_FLOAT,
+  GL_FALSE,
+  2 * sizeof(float),
+  (void*)(sizeof(positions) + sizeof(normals))
+);
+```
+
+* So in this set up, the stride becomes the size of the attribute in bytes.
+* Generally though, interleaved is preferred since the attributes are closer
+  alligned in memory.
+
+### Copying Buffers
+* What if we want to copy one buffer to another?
+* We can do this with `glCopyBufferSubData`:
+* Args are:
+  * `readtarget`
+  * `writetarget`
+  * `readoffset`
+  * `writeoffset`
+  * `size`
+
+* Pretty straight forward, but what if we want to copy data into two different
+  buffers that are used for say the vertex array buffer?
+  * For this reason, OpenGL has targets `GL_COPY_READ_BUFFER` and `GL_COPY_WRITE_BUFFER`
+
+```
+glBindBuffer(GL_COPY_READ_BUFFER, vbo1);
+glBindBuffer(GL_COPY_WRITE_BUFFER, vbo2);
+
+glCopyBufferSubData(
+  GL_COPY_READ_BUFFER,
+  GL_COPY_WRITE_BUFFER,
+  0,
+  0,
+  sizeof(float) * 8
+);
+```
+  
+
 ## Chapter 8: Advanced GLSL
 ## Chapter 9: Geometry Shader
 ## Chapter 10: Instancing

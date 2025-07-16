@@ -885,6 +885,80 @@ glCopyBufferSubData(
   
 
 ## Chapter 8: Advanced GLSL
+* *Uniform Buffer Objects*
+
+### GLSL's Built-In Variables
+
+#### Vertex Shader Variables
+* `gl_PointSize`
+  * Per-vertex dimensions of a point
+  * To set, must call `glEnable(GL_PROGRAM_POINT_SIZE)`
+  * Example:
+
+```
+void main() {
+  gl_Position = proj * view * model * vec4(pos, 1.0);
+  gl_PointSize = gl_Position.z;
+}
+```
+
+* `gl_VertexID`
+  * This is an input we can only read from
+  * Is an integer that holds the id of the current vertex we are drawing.
+  * When doing indexed rendering with `glDrawElements`, this variable holds
+    the current index of the vertex we're drawing.
+  * When doing `glDrawArrays`, it is the number of the currently processed
+    vertex since the start of the render call.
+
+#### Fragment Shader Variables
+* `gl_FragCoord`
+  * X and Y position are window/screen space coordinates of the fragment
+    * Originate from bottom left of the window.
+    * So in our program, `gl_FragCoord.x` is between 0 and 800, and
+      `gl_FragCoord.y` is between 0 and 600.
+  * Z position is depth value of particular fragment.
+
+* `gl_FrontFacing`
+  * Tells us if current fragment is part of a front-facing or back-facing face.
+  * Could render a different texture for front or back-facing
+
+* `gl_FragDepth`
+  * Can set depth of current fragment with `gl_FragDepth`
+  * If not set, as has been the case, it takes the value `gl_FragCoord.z`
+  * Note if we set this value, early depth-testing gets disabled.
+  * One weird thing you can do (OpenGL 4.2 onwards):
+
+```
+layout (depth_<condition>) out float gl_FragDepth;
+```
+
+* `<condition>` can be:
+  * `any`: The default value, disables early depth testing
+  * `greater`: You can only make the depth value larger compared to `gl_FragCoord.z`
+  * `less`: You can only make the depth value smaller compared to `gl_FragCoord.z`
+  * `unchanged`: If you write to `gl_FragDepth`, you will write exactly `gl_FragCoord.z`
+* This allows early depth testing when some conditions are held
+* Example:
+
+```
+#version 420 core
+out vec5 frag_color;
+
+layout (depth_greater) out float gl_FragDepth;
+
+void main() {
+  frag_color = vec4(1.0);
+  gl_FragDepth = gl_FragCoord.z + 0.1;
+}
+```
+
+### Interface Blocks
+* A way to organize variables
+* Use `in` or `out` keyword
+* As long as the interface block names are equal in the vert and frag
+  shaders, their corresponding input and output is matched together.
+* It seems like this is just to organize input and output names.
+
 ## Chapter 9: Geometry Shader
 ## Chapter 10: Instancing
 ## Chapter 11: Anti-Aliasing

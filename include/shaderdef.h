@@ -9,6 +9,9 @@
 struct shaderdef {
   // The shader program ID, as given by OpenGL.
   unsigned int id;
+  // Used to bind View/Proj UBO to this program. The View/Proj UBO is
+  // near-universal
+  unsigned int matrices_block;
 };
 
 // Compiles and links a shader program. This requires the path to a vertex

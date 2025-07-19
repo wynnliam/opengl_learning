@@ -15,6 +15,7 @@ bool load_shader_program(
 ) {
   unsigned int fragment_shader;
   char* frag_shader_source;
+  unsigned int matrices_block;
   bool result;
   unsigned int shader_program;
   unsigned int vertex_shader;
@@ -66,6 +67,22 @@ bool load_shader_program(
   }
 
   program.id = shader_program;
+
+  //
+  // Now bind the matrices block to point zero for this program.
+  //
+
+  glUseProgram(program.id);
+  matrices_block = glGetUniformBlockIndex(program.id, "matrices");
+  if (matrices_block == GL_INVALID_INDEX) {
+    return false;
+  }
+  // See here how we bind the specific matricies uniform block with
+  // the global index 0. This is important when we set up our UBO.
+  glUniformBlockBinding(program.id, matrices_block, 0);
+  glUseProgram(0);
+  program.matrices_block = matrices_block;
+
   return true;
 }
 

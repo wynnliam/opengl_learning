@@ -171,12 +171,10 @@ int main() {
   unsigned int quad_vbo; 
   const float radius = 10.0f;
   shaderdef shader;
-  unsigned int shader_matrices_block;
   skydef sky;
   unsigned int sky_vao;
   unsigned int sky_vbo;
   shaderdef sky_shader;
-  unsigned int sky_shader_matrices_block;
   map<float, glm::vec3> sorted_grass_positions;
   texturedef spec_tex;
   texturedef tex;
@@ -381,14 +379,6 @@ int main() {
   }
 
   glUseProgram(sky_shader.id);
-
-  sky_shader_matrices_block = glGetUniformBlockIndex(sky_shader.id, "matrices");
-  if (sky_shader_matrices_block == GL_INVALID_INDEX) {
-    cout << "failed to get matrices block in sky_shader" << endl;
-    return -1;
-  }
-  glUniformBlockBinding(sky_shader.id, sky_shader_matrices_block, 0);
-
   set_shader_uint(sky_shader.id, "cubemap", 0);
 
   //
@@ -476,18 +466,6 @@ int main() {
   }
 
   glUseProgram(shader.id);
-
-  // Get the matricies uniform block for this shader.
-  // TODO: Might put this code in load_shader_program since I guarantee
-  // it will be near-universal. 
-  shader_matrices_block = glGetUniformBlockIndex(shader.id, "matrices");
-  if (shader_matrices_block == GL_INVALID_INDEX) {
-    cout << "failed to get matrices block in shader" << endl;
-    return -1;
-  }
-  // See here how we bind the specific matricies uniform block with
-  // the global index 0. This is important when we set up our UBO.
-  glUniformBlockBinding(shader.id, shader_matrices_block, 0);
 
   set_shader_vec3(shader.id, "dir_light.direction", -0.2f, -1.0f, -0.3f);
   set_shader_vec3(shader.id, "dir_light.ambient", 0.05f, 0.05f, 0.05f);

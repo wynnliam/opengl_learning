@@ -6,9 +6,12 @@ layout (location = 1) in vec3 col;
 layout (location = 2) in vec2 tex;
 layout (location = 3) in vec3 nrm;
 
+layout (std140) uniform matrices {
+  mat4 view;
+  mat4 proj;
+};
+
 uniform mat4 model;
-uniform mat4 view;
-uniform mat4 proj;
 
 void main() {
   gl_Position = proj * view * model * vec4(pos, 1.0);

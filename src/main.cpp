@@ -176,6 +176,7 @@ int main() {
   unsigned int sky_vao;
   unsigned int sky_vbo;
   shaderdef sky_shader;
+  unsigned int sky_shader_matrices_block;
   map<float, glm::vec3> sorted_grass_positions;
   texturedef spec_tex;
   texturedef tex;
@@ -380,6 +381,14 @@ int main() {
   }
 
   glUseProgram(sky_shader.id);
+
+  sky_shader_matrices_block = glGetUniformBlockIndex(sky_shader.id, "matrices");
+  if (sky_shader_matrices_block == GL_INVALID_INDEX) {
+    cout << "failed to get matrices block in sky_shader" << endl;
+    return -1;
+  }
+  glUniformBlockBinding(sky_shader.id, sky_shader_matrices_block, 0);
+
   set_shader_uint(sky_shader.id, "cubemap", 0);
 
   //
@@ -898,8 +907,7 @@ int main() {
     glUseProgram(sky_shader.id);
     // Essentially removes translation, scale, rotation from view
     mat_view_sky = glm::mat4(glm::mat3(mat_view));
-    set_shader_mat4(sky_shader.id, "view", mat_view_sky);
-    set_shader_mat4(sky_shader.id, "projection", mat_proj);
+    set_shader_mat4(sky_shader.id, "sky_view", mat_view_sky);
     glBindVertexArray(sky_vao);
     // TODO: Do I need active texture?
     glActiveTexture(GL_TEXTURE0);
@@ -919,8 +927,6 @@ int main() {
 
     // Draw the objects.
     glUseProgram(shader.id);
-    set_shader_mat4(shader.id, "view", mat_view);
-    set_shader_mat4(shader.id, "proj", mat_proj);
     set_shader_vec3(shader.id, "view_pos", camera.pos);
     // Flashlight.
     set_shader_vec3(shader.id, "flashlight.pos", camera.pos);

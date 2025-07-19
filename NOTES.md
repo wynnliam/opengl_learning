@@ -1071,7 +1071,62 @@ layout (std140) uniform example_block {
 ```
 
 ### Using Uniform Buffers
+* See the code. This is cool stuff!
 
 ## Chapter 9: Geometry Shader
+* Between the vertex and fragment shaders
+* It takes a set of points that form a single primitive
+  * So points, triangles, etc.
+* The geometry shader then transforms them as needed before
+  sending them to the next stage.
+
+* Example:
+
+```
+#version 330 core
+layout (points) in;
+layout (line_strip, max_vertices = 2) out;
+
+void main() {
+  gl_Position = gl_in[0].gl_Position + vec4(-0.1, 0.0, 0.0, 0.0);
+  EmitVertex();
+
+  gl_Position = gl_in[0].gl_Position + vec4( 0.1, 0.0, 0.0, 0.0);
+  EmitVertex();
+
+  EndPrimitive();
+}
+```
+
+* At the start, we declare the type of primitive input we're recieving
+  from the vertex shader
+* Then we specify the type of output
+  * Seems to be only points, line strips, and triangle strips.
+  * Also requires a max number of vertices to output
+
+* GLSL gives us `gl_in` that looks something like:
+
+```
+in gl_Vertex {
+  vec4  gl_Position;
+  float gl_PointSize;
+  float gl_ClipDistance[];
+} gl_in[];
+```
+
+* Declared as an array because most render primtitves contain
+  more than 1 vertex.
+  * The geometry shader recieves **all** vertices of a primitive as its
+    input
+
+
+### Using Geometry Shaders
+* I'm skipping actually adding this stuff beyond notes
+* Should note: to compile you use `glCreateShader(GL_GEOMETRY_SHADER)`
+* And then compile and link like usual.
+* Just like the vertex to frag you can (and indeed must) forward variables
+  like colors, texture coordinates, etc.
+* A great idea: use a geometry shader to visualize normals
+
 ## Chapter 10: Instancing
 ## Chapter 11: Anti-Aliasing

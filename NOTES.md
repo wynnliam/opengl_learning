@@ -959,6 +959,119 @@ void main() {
   shaders, their corresponding input and output is matched together.
 * It seems like this is just to organize input and output names.
 
+### Uniform Buffer Objects
+* One problem we've seen: having to *constantly* set repeated uniforms
+  on several shaders
+* *Uniform Buffer Objects*: we can declare a set of global uniform variables
+  that remain the same over any number of shader programs. We set the relevant
+  uniforms only **once** in fixed GPU memory.
+  * We still must set the ones unique per-shader as we've done before.
+* We put the contents into a *uniform block*
+
+```
+#version 330 core
+layout (location = 0) in vec3 pos;
+
+layout (std140) uniform matrices {
+  mat4 proj;
+  mat4 view;
+};
+
+uniform mat4 model;
+
+void main() {
+  gl_Position = proj * view * model * vec4(pos, 1.0);
+}
+```
+
+* the `layout (std140)` says the currently defined uniform block uses a specific
+  memory layout for its content
+  * It sets the *uniform block layout*
+
+#### Uniform Block Layout
+* Recall: a buffer is nothing more than a reserved piece of global GPU memory.
+  * It has no information on the actual structure of its data
+* So we've a problem: how do we tell OpenGL what parts of the memory correspond
+  to which uniforms in our shader?
+
+* Example uniform block:
+
+```
+layout (std140) uniform example_block {
+  float val;
+  vec3 color;
+  mat4 view;
+  float params[3];
+  bool is_norm;
+  int offset;
+};
+```
+* For each uniform here, we want:
+  1. size in bytes
+  2. offset from start of the block
+* Why? So we can place them in the buffer in their respective order.
+
+* Size of each element is clearly stated in OpenGL and directly corresponds
+  to C++ data types.
+  * What OpenGL Does *NOT* state: *spacing* between variables.
+  * So padding is left to hardware... barf
+
+* By default, GLSL uses a uniform memory layout called a *shared* layout
+  * Once the offsets are defined by the hardware, they are consistently *shared*
+    between multiple programs 
+  * With a shared layout, GLSL can reposition uniforms for optimizations
+    as long as the variables' order remains intact.
+
+* Above is great, but requires a lot of work from us
+* So instead, we use the `std140` layout.
+* The `std140` layout **explicitly** states the memory layout for each variable
+  type by standardizing their respective offsets governed by a set of rules.
+  * Since it is standardized, we can manually figure out the offsets of each
+    variable.
+
+* So how does this work?
+
+* Each variable has a *base alignment* equal to the space the variable takes
+  including padding
+* For each variable, we calculate its *aligned offset*: the byte offset of a
+  variable from the start of the block.
+* The algined byte offset **must** be equal to a multiple of its base
+  alignment
+
+* Scalars: `int`, `float`, `bool`
+  * Each scalar has a base alignment of N
+* Vector
+  * Either 2N or 4N. So `vec3` has a base alignment of 4N
+* Array of scalars or vectors
+  * Each element has a base alignment equal to a `vec4`
+* Matrices
+  * Stored as a array of column vectors, where each of those vectors
+    has a base alignment of `vec4`
+* Struct
+  * Equal to the computed size of its elements according to the
+    previous rules, but padded to a multiple of the size of a `vec4`
+
+* Example:
+
+```
+layout (std140) uniform example_block {
+  // Item             // Base Alignment       // Offset
+  float val;          // 4                    // 0
+  vec3 color;         // 4 * 4 = 16           // 16  (offset a multiple of base alignment of 16)
+  mat4 view;          // 16                   // 32  (column 0)
+                      // 16                   // 48  (column 1)
+                      // 16                   // 64  (column 2)
+                      // 16                   // 80  (column 3)
+  float params[3];    // 16                   // 96  (params[0])
+                      // 16                   // 112 (params[1])
+                      // 16                   // 128 (params[2])
+  bool is_norm;       // 4                    // 144
+  int offset;         // 4                    // 148
+};
+```
+
+### Using Uniform Buffers
+
 ## Chapter 9: Geometry Shader
 ## Chapter 10: Instancing
 ## Chapter 11: Anti-Aliasing

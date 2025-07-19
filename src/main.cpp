@@ -839,6 +839,7 @@ int main() {
     // Render the skybox. Needs to happen first since we draw everything else
     // on top of it.
     glDepthMask(GL_FALSE);
+    glStencilMask(0x00);
     glDisable(GL_CULL_FACE);
     glUseProgram(sky_shader.id);
     // Essentially removes translation, scale, rotation from view
@@ -850,6 +851,7 @@ int main() {
     glActiveTexture(GL_TEXTURE0);
     glBindTexture(GL_TEXTURE_CUBE_MAP, sky.id);
     glDrawArrays(GL_TRIANGLES, 0, 36);
+    glStencilMask(0xFF);
     glDepthMask(GL_TRUE);
 
     // For the boxes, we simply keep the currently stored values if any test fails,

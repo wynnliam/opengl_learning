@@ -171,6 +171,7 @@ int main() {
   unsigned int quad_vbo; 
   const float radius = 10.0f;
   shaderdef shader;
+  unsigned int shader_matrices_block;
   skydef sky;
   unsigned int sky_vao;
   unsigned int sky_vbo;
@@ -178,6 +179,7 @@ int main() {
   map<float, glm::vec3> sorted_grass_positions;
   texturedef spec_tex;
   texturedef tex;
+  unsigned int ubo_matrices;
   GLFWwindow* window;
 
   glm_demo();
@@ -466,6 +468,18 @@ int main() {
 
   glUseProgram(shader.id);
 
+  // Get the matricies uniform block for this shader.
+  // TODO: Might put this code in load_shader_program since I guarantee
+  // it will be near-universal. 
+  shader_matrices_block = glGetUniformBlockIndex(shader.id, "matrices");
+  if (shader_matrices_block == GL_INVALID_INDEX) {
+    cout << "failed to get matrices block in shader" << endl;
+    return -1;
+  }
+  // See here how we bind the specific matricies uniform block with
+  // the global index 0. This is important when we set up our UBO.
+  glUniformBlockBinding(shader.id, shader_matrices_block, 0);
+
   set_shader_vec3(shader.id, "dir_light.direction", -0.2f, -1.0f, -0.3f);
   set_shader_vec3(shader.id, "dir_light.ambient", 0.05f, 0.05f, 0.05f);
   set_shader_vec3(shader.id, "dir_light.diffuse", 0.4f, 0.4f, 0.4f);
@@ -511,6 +525,28 @@ int main() {
   set_shader_uint(shader.id, "obj_material.diffuse", 0);
   set_shader_uint(shader.id, "obj_material.specular", 1);
   set_shader_float(shader.id, "obj_material.shininess", 32.0f);
+
+  //
+  // Now set up our view/proj UBO.
+  //
+
+  glGenBuffers(1, &ubo_matrices);
+  glBindBuffer(GL_UNIFORM_BUFFER, ubo_matrices);
+  glBufferData(
+    GL_UNIFORM_BUFFER,
+    2 * sizeof(glm::mat4),
+    NULL,
+    GL_STATIC_DRAW
+  );
+  glBindBuffer(GL_UNIFORM_BUFFER, 0);
+  // Here we now associate ubo_matrices with binding point 0.
+  glBindBufferRange(
+    GL_UNIFORM_BUFFER,
+    0,
+    ubo_matrices,
+    0,
+    2 * sizeof(glm::mat4)
+  );
 
   //
   // Set up our model, view, and projection matrices and add them to the
@@ -817,6 +853,24 @@ int main() {
       0.1f,
       100.0f
     );
+
+    // Set up our UBO for the view and proj matrices.
+    glBindBuffer(GL_UNIFORM_BUFFER, ubo_matrices);
+    // View
+    glBufferSubData(
+      GL_UNIFORM_BUFFER,
+      0,
+      sizeof(glm::mat4),
+      glm::value_ptr(mat_view)
+    );
+    // Proj
+    glBufferSubData(
+      GL_UNIFORM_BUFFER,
+      sizeof(glm::mat4),
+      sizeof(glm::mat4),
+      glm::value_ptr(mat_proj)
+    );
+    glBindBuffer(GL_UNIFORM_BUFFER, 0);
 
     // FIRST RENDER PASS
     glBindFramebuffer(GL_FRAMEBUFFER, frame_buffer_object);

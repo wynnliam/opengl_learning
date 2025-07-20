@@ -1129,4 +1129,201 @@ in gl_Vertex {
 * A great idea: use a geometry shader to visualize normals
 
 ## Chapter 10: Instancing
+* *Instancing*: Send all the data once, then draw multiples with this data
+* So you got a single grass asset, and you draw it once but with several model
+  matrices for example to get 1000s of them for super cheap
+* Use `glDrawArraysInstanced` or `glDrawElementsInstanced`
+  * Take an instance count that sets the number of instances we want to render.
+* You send all the instance data once, plus a number of instances, and the GPU
+  does the rest
+* Seems to be a basic application of GPU performance ideas
+
+* In GLSL, we utilize the `gl_InstanceID` to access the particular model matrix
+  or what have you for our shader
+  * Starts at 0 and increments for each instance
+
+### Basic Application
+* This application will remain here, since I don't feel like rewriting my main.cpp
+  with this.
+
+* So first, here is the quad we will render multiple times - in the C++ code:
+
+```
+float quadVertices[] = {
+  // positions     // colors
+  -0.05f,  0.05f,  1.0f, 0.0f, 0.0f,
+   0.05f, -0.05f,  0.0f, 1.0f, 0.0f,
+  -0.05f, -0.05f,  0.0f, 0.0f, 1.0f,
+
+  -0.05f,  0.05f,  1.0f, 0.0f, 0.0f,
+   0.05f, -0.05f,  0.0f, 1.0f, 0.0f,   
+   0.05f,  0.05f,  0.0f, 1.0f, 1.0f		    		
+};  
+```
+
+* Nothing crazy here, just a single small quad in NDC
+* Now lets see the fragment shader to render this quad:
+
+```
+#version 330 core
+
+out vec4 frag_color;
+
+in vec3 f_color;
+
+void main() {
+  frag_color = vec4(f_color, 1.0);
+}
+```
+
+* Again, nothing new here.
+* Let's see the vertex shader
+
+```
+#version 330 core
+layout (location = 0) in vec2 attr_pos;
+layout (location = 1) in vec3 attr_color;
+
+out vec3 f_color;
+
+uniform vec2 offsets[100];
+
+void main() {
+  vec2 offset = offsets[gl_InstanceID];
+  gl_Position = vec4(attr_pos + offset, 0.0, 1.0);
+  f_color = attr_color;
+}
+```
+
+* Now things get interesting: we use `gl_InstanceID` to access
+  a uniform array of offsets. So each instance gets its own position.
+  We see now how we can render 100 quads for basically the price of one.
+  All the work is done on the GPU - the CPU simply passes the data once.
+  The rendering is no longer bound by Host overhead (CPU). Nor is it
+  bound by memory transfers (we only do it once). So it is probably
+  compute-bound
+
+* So first, before we talk problems - lets see how the CPU sets this
+  up:
+
+```
+glm::vec2 translations[100];
+int index = 0;
+float offset = 0.1f;
+int x;
+int y;
+
+for (y = -10; y < 10; y+= 2) {
+  for (x = -10; x < 10; x += 2) {
+    translations[index].x = (float)x / 10.0f + offset;
+    translations[index].y = (float)y / 10.0f + offset;
+    index++;
+  }
+}
+```
+
+* In our first bit of code, we create 100 translation vectors which we
+  set according to x and y variables. The details here don't matter beyond
+  the fact that, on the CPU, we set up our translations in a manner like
+  this.
+
+* Now, with our translations defined, let's see how we might put them on
+  the shader to user. This is no different than what we've seen with
+  uniforms before:
+
+```
+unsigned int i;
+shader.use();
+for (i = 0; i < 100; i++) {
+  shader.setVec2(("offsets[" + std::to_string(i) + "]"), translations[i])
+}
+```
+
+* Again, just like our other unfiforms, we search them symbolically by
+  finding say "offsets[10]" in our code.
+
+* So we've set up our shader, and our uniforms like normal. The last step
+  is to render:
+
+```
+shader.use();
+glBindVertexArray(quad_vao);
+glDrawArraysInstanced(GL_TRIANGLES, 0, 6, 100);
+```
+
+* And voila! 100 quads in one draw call.
+
+### Instanced Arrays
+* Alright, so our example of 100 quads was great. But there's a problem
+* 100 quads is good, but it's not that much.
+* Say we wanted to render a grassy meadow - with thousands of grass
+  quads.
+* Well why not upgrade 100 to say 10000?
+* Unfortunately, this is not possible in our current set up - OpenGL
+  usually defines strict limits to the number of uniforms our shaders
+  can use.
+* So to get more, we need an alternative
+
+* Enter: instanced arrays.
+  * Our instances all the sudden become a vertex attribute.
+  * So we can instantly give the GPU way more data automatically
+  * But, intead of updating *per vertex* we update *per instance*
+
+* With vertex attributes, at the start of each run of the vertex shader,
+  the GPU will retrieve the next set of vertex attributes that belon
+  to the current vertex.
+  * But with instanced rendering, the vertex shader only updates the
+    content of the vertex attribute per instance.
+
+* Alright, let's see this in action. Let's start with our vertex shader:
+
+```
+#version 330 core
+layout (location = 0) in vec2 attr_pos;
+layout (location = 1) in vec3 attr_color;
+layout (location = 2) in vec2 attr_offset;
+
+out vec3 f_color;
+
+void main() {
+  gl_Position = vec4(attr_pos + attr_offset, 0.0, 1.0);
+  f_color = attr_color;
+}
+```
+
+* This is nothing fancy, but note how we no longer use `gl_InstanceID` and access
+  attr offset directly.
+* So because `attr_offset` is a vertex attribute, we must set it up much like our
+  `position` and `color` attributes:
+
+```
+unsigned int instance_vbo;
+glGenBuffers(1, &instance_vbo);
+glBindBuffer(GL_ARRAY_BUFFER, instance_vbo);
+glBufferData(GL_ARRAY_BUFFER, sizeof(glm::vec2) * 100, &translations[0], GL_STATIC_DRAW);
+glBindBuffer(GL_ARRAY_BUFFER, 0);
+```
+
+* So setting up our offsets is no different than any other buffer. We generate, bind, copy, and unbind.
+* But enabling this attribute gets a little more interesting:
+
+```
+glBindBuffer(GL_ARRAY_BUFFER, instance_vbo);
+glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, 2 * sizeof(float), (void*)0);
+glEnableVertexAttribArray(2);
+glBindBuffer(GL_ARRAY_BUFFER, 0);
+glVertexAttribDivisor(2, 1);
+```
+
+* Setting vertex attrib pointer is no different:
+  * For attribute 2, it takes 2 items the size of a float, and to go from one
+    item to the next, we simply move 2 floats over, and start at byte 0.
+  * But note how the `instance_vbo` is part of its own array. This is important
+    for instancing in this case.
+* And furthermore, note the new function: `glVertexAttribDivisor`. This tells
+  OpenGL *when* to update the next attribute on our draw call. It says:
+  "for attribute 2, we go to the next vec2 every 1 instance". If the second argument
+  is 0, it updates for every vertex. Otherwise. For every `n` instances (n being this
+  value), we go to the next item.
+
 ## Chapter 11: Anti-Aliasing

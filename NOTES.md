@@ -1327,3 +1327,89 @@ glVertexAttribDivisor(2, 1);
   value), we go to the next item.
 
 ## Chapter 11: Anti-Aliasing
+* **Jagged edges**: a problem for most, but I - a weirdo - enjoy their pixelated
+  glory
+* Alas, I must set ego aside and accept that most people do not like them
+
+* So where does this "problem" come from?
+  * They appear due to how the rasterizer transforms vertex data into
+    actual fragments
+
+* Condition of clearly seeing the pixel formations an edge is composed of
+  is called *aliasing*
+
+* One of the first solutions: *Super-Sample Anti Aliasing*: Render scene at
+  a higher resolution, scale to target
+  * Performance cost - but with powerful GPUs these days, is it still?
+    Something I can look into
+
+* Derivative of this, is a more common technique called *multisample anti-aliasing*
+  * Built into OpenGL too, it would seem
+
+### Multisampling
+* Before we get int anti-aliasing, we need to understand OpenGL's rasterizer
+* Recall rasterizing happens *between* the vertex and fragment shader
+  stages
+  * In fact it is the step where we take vertex data and produce our rendered
+    fragments
+  * So, we've a problem: vertex coordinates can take theoretically any
+    coordinate, whereas fragments are bound by the resolution of the screen.
+    * So there's basically never a case where we have a one to one mapping
+      of vertex and fragment coordinates.
+    * So how do we choose the fragment/screen coordinate each vertex
+      is at?
+* So when a red triangle covers the center of a pixel, in single-sampling,
+  the whole pixel is colored red
+  * If only a sliver is covered, then its not colored by the red triangle.
+  * So we get a very "binary" thing going, and it becomes very pixelated
+    * Again, peak aesthetics in my opinion, but I'm in the minority here.
+* What multi-sampling does is has multiple sample points per pixel.
+  And when a triangle covers part of it, say 1, 2, or 3 out of 4 sample
+  points, the final color of the pixel is a weighted sum
+  * The depth/stencil buffer gets increased to choose sub-sample
+    coverage
+* Okay there was a lot of stuff I kinda glossed over in terms of like
+  what does this do to our buffers and how do depth tests work n stuff
+  like that. I've gone through like 33 of these lessons and I'm kinda
+  burnt out.
+
+### MSAA in OpenGL
+* To make this work in OpenGL, we need a new buffer that can store
+  a given amount of multisamples and this is called a *multisample buffer*
+* Long story short, OpenGL/GLFW tend to do all the work for you
+
+### Off-screen MSAA
+* Okay in my opion, I didn't see much of a change. And the tutorial I think
+  accounts for it.
+  * The problem is, we are on our own if we want to use our own framebuffers.
+    In our modern, state-of-the-art engine with a post-processing pass, we
+    most certainly do!
+
+* We've two methods: texture attachments and renderbuffer attachments
+
+#### Multisampled Texture Attachments
+* Use `glTexImage2DMultiSample`
+* Accepts `GL_TEXTURE_2D_MULTISAMPLE` as its texture target
+* The use `glFramebufferTexture2D` as normal, but our
+  texture type is `GL_TEXTURE_2D_MULTISAMPLE`
+
+#### Multisampled Renderbuffer Objects
+* Same as before too, but use `glRenderbufferStorageMultisample` instead of
+  `glRenderbufferStorage`
+
+#### Render to Multisampled Framebuffer
+* Rendering is more tricky
+  * A multisample surface needs to be downscaled or *resolved* to something
+    we can work with
+  * This is done via `glBlitFramebuffer`
+* And in essence, to do post-processing, we'd need an intermediate fbo
+  that we blit the multisampled FBO to, then use that intermediate fbo
+  in our post-process pass
+
+### Custom Anti-Aliasing Algorithm
+* You can pass the multisampled texture image to a fragment shader instead
+  of first resolving it. You take a `uniform sampler2DMS` in, and fetch with
+  `texelFetch(sampler, tex_coord, 3)`
+  * 3 being the 4th (0, 1, 2, 3) subsample
+* Okay I'm done. Perhaps some day I'll go through the effort of adding
+  multisampling anti-aliasing to my learning here.

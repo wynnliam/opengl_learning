@@ -9,8 +9,11 @@
 #include <cmath>
 #include <iostream>
 #include <map>
+#include <random>
 
 using namespace std;
+
+const int NUM_ASTEROIDS = 1000;
 
 struct cameradef {
   glm::vec3 pos;
@@ -129,7 +132,15 @@ void scroll_callback(GLFWwindow* window, double offsetx, double offsety);
 // A tiny playground for vectors and matrices.
 void glm_demo();
 
+void create_astroid_mats(vector<glm::mat4>& asteroid_model_mats);
+
 int main() {
+  unsigned int asteroid_ebo;
+  unsigned int asteroid_inst_vbo;
+  vector<glm::mat4> asteroid_model_mats;
+  texturedef asteroid_texture;
+  unsigned int asteroid_vao;
+  unsigned int asteroid_vbo;
   shaderdef border_shader;
   float curr_time;
   unsigned int ebo;
@@ -142,6 +153,7 @@ int main() {
   shaderdef grass_shader;
   texturedef grass_tex;
   unsigned int i;
+  shaderdef instanced_shader;
   // TODO: Clean up light vars. We're experimenting with different light types
   // for the moment.
   glm::vec3 light_ambient;
@@ -345,6 +357,15 @@ int main() {
   }
 
   //
+  // Load the asteroid texture.
+  //
+
+  if (!load_texture("./vision.png", asteroid_texture)) {
+    cout << "failed to load asteroid texture" << endl;
+    return -1;
+  }
+
+  //
   // Load the texture
   //
 
@@ -362,6 +383,24 @@ int main() {
     cout << "failed to load specular texture" << endl;
     return -1;
   }
+
+  //
+  // Load the instanced shader.
+  //
+
+  loaded_shader_program = load_shader_program(
+    "./shaders/instanced_shader/vert.glsl",
+    "./shaders/instanced_shader/frag.glsl",
+    instanced_shader
+  );
+
+  if (!loaded_shader_program) {
+    cout << "failed to load instanced shader program" << endl;
+    return -1;
+  }
+
+  glUseProgram(instanced_shader.id);
+  set_shader_uint(instanced_shader.id, "tex_sampler", 0);
 
   //
   // Load the skybox shader.
@@ -561,8 +600,6 @@ int main() {
   // Note: I've decided to keep these here for now, but realistically all three
   // of these would be set each update.
   set_shader_mat4(shader.id, "model", mat_model);
-  set_shader_mat4(shader.id, "view", mat_view);
-  set_shader_mat4(shader.id, "proj", mat_proj);
 
   //
   // Create the skybox cube.
@@ -796,9 +833,130 @@ int main() {
   glEnableVertexAttribArray(0);
   glEnableVertexAttribArray(1);
 
-  //glBindBuffer(GL_ARRAY_BUFFER, 0);
-  //glBindVertexArray(0);
-  //glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0);
+  //
+  // Now set up our asteroids. Note the similarities and differences from the
+  // steps above
+  //
+
+  //unsigned int asteroid_ebo;
+  //unsigned int asteroid_vao;
+  //unsigned int asteroid_vbo;
+
+  glGenVertexArrays(1, &asteroid_vao);
+  glBindVertexArray(asteroid_vao);
+  glGenBuffers(1, &asteroid_vbo);
+  glGenBuffers(1, &asteroid_ebo);
+
+  glBindBuffer(GL_ARRAY_BUFFER, asteroid_vbo);
+  glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, asteroid_ebo);
+
+  glBufferData(
+    GL_ARRAY_BUFFER,
+    sizeof(vertices),
+    vertices,
+    GL_STATIC_DRAW
+  );
+
+  glBufferData(
+    GL_ELEMENT_ARRAY_BUFFER,
+    sizeof(indices),
+    indices,
+    GL_STATIC_DRAW
+  );
+
+  glVertexAttribPointer(
+    0,
+    3,
+    GL_FLOAT,
+    GL_FALSE,
+    11 * sizeof(float),
+    (void*)0
+  );
+
+  glVertexAttribPointer(
+    1,
+    3,
+    GL_FLOAT,
+    GL_FALSE,
+    11 * sizeof(float),
+    (void*)(3 * sizeof(float))
+  );
+
+  glVertexAttribPointer(
+    2,
+    2,
+    GL_FLOAT,
+    GL_FALSE,
+    11 * sizeof(float),
+    (void*)(6 * sizeof(float))
+  );
+
+  glVertexAttribPointer(
+    3,
+    3,
+    GL_FLOAT,
+    GL_FALSE,
+    11 * sizeof(float),
+    (void*)(8 * sizeof(float))
+  );
+
+  glEnableVertexAttribArray(0);
+  glEnableVertexAttribArray(1);
+  glEnableVertexAttribArray(2);
+
+  create_astroid_mats(asteroid_model_mats);
+
+  glGenBuffers(1, &asteroid_inst_vbo);
+  glBindBuffer(GL_ARRAY_BUFFER, asteroid_inst_vbo);
+  glBufferData(
+    GL_ARRAY_BUFFER,
+    sizeof(glm::mat4) * NUM_ASTEROIDS,
+    asteroid_model_mats.data(),
+    GL_STATIC_DRAW
+  );
+  glEnableVertexAttribArray(4);
+  glVertexAttribPointer(
+    4,
+    4,
+    GL_FLOAT,
+    GL_FALSE,
+    sizeof(glm::mat4),
+    (void*)0
+  );
+  glEnableVertexAttribArray(5);
+  glVertexAttribPointer(
+    5,
+    4,
+    GL_FLOAT,
+    GL_FALSE,
+    sizeof(glm::mat4),
+    (void*)(sizeof(glm::vec4))
+  );
+  glEnableVertexAttribArray(6);
+  glVertexAttribPointer(
+    6,
+    4,
+    GL_FLOAT,
+    GL_FALSE,
+    sizeof(glm::mat4),
+    (void*)(2 * sizeof(glm::vec4))
+  );
+  glEnableVertexAttribArray(7);
+  glVertexAttribPointer(
+    7,
+    4,
+    GL_FLOAT,
+    GL_FALSE,
+    sizeof(glm::mat4),
+    (void*)(3 * sizeof(glm::vec4))
+  );
+
+  glVertexAttribDivisor(4, 1);
+  glVertexAttribDivisor(5, 1);
+  glVertexAttribDivisor(6, 1);
+  glVertexAttribDivisor(7, 1);
+
+  glBindBuffer(GL_ARRAY_BUFFER, 0);
 
   //
   // Initialize the camera.
@@ -894,6 +1052,19 @@ int main() {
     glStencilMask(0xFF);
     glDepthMask(GL_TRUE);
 
+    // Draw the asteroids
+    glUseProgram(instanced_shader.id);
+    glActiveTexture(GL_TEXTURE0);
+    glBindTexture(GL_TEXTURE_2D, asteroid_texture.id);
+    glBindVertexArray(asteroid_vao);
+    glDrawElementsInstanced(
+      GL_TRIANGLES,
+      36,
+      GL_UNSIGNED_INT,
+      0,
+      NUM_ASTEROIDS
+    );
+
     // For the boxes, we simply keep the currently stored values if any test fails,
     // Stencil or Depth. But if we succeed, we want to replace the stored stencil
     // value with the reference value.
@@ -940,8 +1111,6 @@ int main() {
     glDisable(GL_DEPTH_TEST);
 
     glUseProgram(border_shader.id);
-    set_shader_mat4(border_shader.id, "view", mat_view);
-    set_shader_mat4(border_shader.id, "proj", mat_proj);
 
     for (i = 0; i < 10; i++) {
       mat_model = glm::mat4(1.0f);
@@ -960,8 +1129,6 @@ int main() {
 
     // Now draw the light source.
     glUseProgram(light_source_shader.id);
-    set_shader_mat4(light_source_shader.id, "view", mat_view);
-    set_shader_mat4(light_source_shader.id, "proj", mat_proj);
 
     for (i = 0; i < 4; i++) {
       mat_model = glm::mat4(1.0f);
@@ -985,8 +1152,6 @@ int main() {
     // Draw the grass
     glDisable(GL_CULL_FACE);
     glUseProgram(grass_shader.id);
-    set_shader_mat4(grass_shader.id, "view", mat_view);
-    set_shader_mat4(grass_shader.id, "proj", mat_proj);
 
     glActiveTexture(GL_TEXTURE0);
     glBindTexture(GL_TEXTURE_2D, grass_tex.id);
@@ -1150,4 +1315,24 @@ void glm_demo() {
 
   cout << "After translate:" << endl;
   cout << my_vec.x << ", " << my_vec.y << ", " << my_vec.z << endl;
+}
+
+void create_astroid_mats(vector<glm::mat4>& asteroid_model_mats) {
+  const int scalar = 50;
+
+  uniform_int_distribution<> dist(-scalar, scalar);
+  int i;
+  glm::mat4 next_mat;
+  glm::vec3 next_pos;
+  mt19937 rd_generator_engine(1234567890);
+
+  for (i = 0; i < NUM_ASTEROIDS; i++) {
+    next_pos.x = (float)dist(rd_generator_engine);
+    next_pos.y = (float)dist(rd_generator_engine);
+    next_pos.z = (float)dist(rd_generator_engine);
+
+    next_mat = glm::mat4(1.0f);
+    next_mat = glm::translate(next_mat, next_pos);
+    asteroid_model_mats.push_back(next_mat);
+  }
 }
